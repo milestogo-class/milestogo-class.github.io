@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도원쌤의 교실 게임</title>
+<meta name="description" content="초등 교실에서 함께 하는 웹앱 게임. 설치나 회원가입 없이 바로 열립니다.">
+<style>
+:root{--paper:#f4f0e8;--ink:#15151a;--blue:#2158c9;--red:#e23b2e}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:"Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;line-height:1.6;word-break:keep-all}
+main{max-width:920px;margin:0 auto;padding:clamp(32px,7vw,80px) 20px 48px}
+h1{margin:0;font-size:clamp(40px,9vw,76px);line-height:1.1;font-weight:900;letter-spacing:-.04em}
+.lead{margin:18px 0 44px;font-size:18px}
+.game{display:grid;grid-template-columns:1.25fr 1fr;border:3px solid var(--ink);background:#fff;color:inherit;text-decoration:none}
+.game img{display:block;width:100%;height:100%;object-fit:cover;border-right:3px solid var(--ink)}
+.game div{padding:26px;display:flex;flex-direction:column;align-items:flex-start}
+h2{margin:0 0 8px;font-size:32px;font-weight:900;letter-spacing:-.03em}
+.game p{margin:0 0 20px}
+.go{margin-top:auto;background:var(--red);color:#fff;font-weight:800;font-size:18px;padding:10px 22px}
+.game:hover .go,.game:focus-visible .go{background:var(--blue)}
+.game:focus-visible{outline:4px solid var(--blue);outline-offset:4px}
+footer{margin-top:44px;font-size:15px}
+@media(max-width:640px){.game{grid-template-columns:1fr}.game img{border-right:0;border-bottom:3px solid var(--ink)}}
+</style>
+</head>
+<body>
+<main>
+<h1>도원쌤의<br>교실 게임</h1>
+<p class="lead">설치나 회원가입 없이 바로 열립니다.</p>
+<a class="game" href="curling/">
+<img src="curling/cover.png" alt="컬링 함께하기 게임 첫 화면" width="1280" height="760">
+<div><h2>컬링 함께하기</h2><p>규칙을 배우고, 친구와 겨루고, 반 전체 토너먼트까지 할 수 있습니다. 친구와 할 때는 같은 와이파이에서 열어 주세요.</p><span class="go">시작하기</span></div>
+</a>
+<footer>도원(道遠): 아직 갈 길이 멉니다.</footer>
+</main>
+</body>
+</html>
