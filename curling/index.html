@@ -728,6 +728,16 @@ button.p-band:hover { transform: translateX(-8px); }
 .poster .solo-head { color: var(--ink); }
 
 /* ---- 쉬는 차례 안내 ---- */
+.join-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0 4px; padding: 8px 14px; border-radius: 12px; font-size: 15px; background: rgba(110, 231, 183, .14); border: 2px solid #6ee7b7; }
+.join-bar.wait { background: rgba(255, 143, 168, .12); border-color: #ff8fa8; }
+.join-bar b { font-size: 17px; }
+.join-bar em { font-style: normal; font-weight: 800; font-size: 18px; color: #6ee7b7; flex-basis: 100%; }
+.join-bar em.re { color: #ff8fa8; }
+.join-bar i { font-style: normal; font-weight: 800; padding: 2px 10px; border-radius: 100px; background: rgba(255, 143, 168, .25); border: 1px solid #ff8fa8; }
+.poster .join-bar { background: #E3F6EA; border: 3px solid var(--ink); border-radius: 0; color: var(--ink); }
+.poster .join-bar.wait { background: #FFE9E6; }
+.poster .join-bar em { color: #0B7A3B; } .poster .join-bar em.re { color: var(--pred, #E33A2F); }
+.poster .join-bar i { background: #fff; border: 2px solid var(--pred, #E33A2F); border-radius: 0; color: var(--pred, #E33A2F); }
 .my-rank { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 10px 0 6px; padding: 10px 16px; border-radius: 14px; background: rgba(34, 87, 199, .28); border: 2px solid #7fb0ff; }
 .my-rank .mr-head { font-weight: 800; font-size: 16px; color: #cfe3ff; }
 .my-rank .mr-main { font-family: var(--title); font-size: 26px; color: #fff; }
@@ -3667,9 +3677,9 @@ button.p-band:hover { transform: translateX(-8px); }
     },
     lost() {
       if (this.retrying) return;
-      this.retrying = true; UI.toast('대진표 본부(선생님 크롬북)와 연결이 끊겨서 다시 연결하고 있어요...');
+      this.retrying = true; UI.toast('대진표 본부(선생님 크롬북)와 연결이 끊겨서 다시 연결하고 있어요...'); this.render();
       let n = 0;
-      const again = () => this.join(this.code, true).then(() => { this.retrying = false; UI.toast('대진표 본부와 다시 연결됐어요!'); }).catch(() => { if (++n < 40) setTimeout(again, 3000); else this.retrying = false; });
+      const again = () => this.join(this.code, true).then(() => { this.retrying = false; UI.toast('대진표 본부와 다시 연결됐어요!'); this.render(); }).catch(() => { if (++n < 40) setTimeout(again, 3000); else this.retrying = false; });
       setTimeout(again, 1000);
     },
     onMsg(m) {
@@ -3853,10 +3863,13 @@ button.p-band:hover { transform: translateX(-8px); }
           if (RK.range[myT]) return rankCard('지금 ' + who, `<b>${RK.range[myT][0]}~${RK.range[myT][1]}위</b> 중 하나`, '남은 경기로 정해져요');
           return '';
         };
+        // 대기방처럼: 누가 들어와 있고 누가 아직 안 들어왔는지 맨 위에 보여 준다
+        const mem = Object.values(T.members).filter(m => m.team >= 0), offs = mem.filter(m => !m.connected);
+        const joinBar = !mem.length ? '' : `<div class="join-bar ${teacher && offs.length ? 'wait' : 'ok'}">${teacher ? '' : this.retrying ? '<em class="re">선생님 크롬북과 다시 연결하는 중...</em>' : `<em>✓ ${myT < 0 ? '잘 들어왔어요! (구경하는 중)' : myNow ? '잘 들어와 있어요!' : '잘 들어왔어요! 지금은 기다리는 중이에요. 선생님이 시작하면 저절로 경기 화면으로 가요.'}</em>`}<b>들어온 친구 ${mem.length - offs.length}/${mem.length}명</b>${!offs.length ? '<span>모두 들어왔어요!</span>' : teacher ? `<span>아직 안 들어온 친구</span>${offs.map(m => `<i>${esc(m.name)}</i>`).join('')}` : `<span>(${offs.length}명은 아직 안 들어왔어요)</span>`}</div>`;
         const nPlay = all.filter(m => m.status === 'playing').length, nLeft = all.filter(m => !m.hidden && ['ready', 'wait', 'opening', 'playing'].includes(m.status)).length;
         if (T.phase === 'done') top = `<div class="champ">우승 <b>${esc(this.tname(T.champion))}</b>! ${solo ? '' : `<span>${members(T.champion).map(([, m]) => esc(m.name)).join(' · ')}</span>`}</div>`
           + (teacher ? '' : myRank()) + (rkOrder.length > 1 ? `<div class="rank-list"><b>최종 순위</b>${rkOrder.map(t => `<span class="rk ${t === myT ? 'mine' : ''}"><i>${RK.tie[t] ? '공동 ' : ''}${RK.rank[t]}위</i>${esc(this.tname(t))}</span>`).join('')}</div>` : '');
-        else if (teacher) top = `<div class="tt-title">${modeTag}${fmt[1]} <span class="tt-live">${nPlay}경기 진행 중 · 남은 경기 ${nLeft}</span></div>
+        else if (teacher) top = `<div class="tt-title">${modeTag}${fmt[1]} <span class="tt-live">${nPlay}경기 진행 중 · 남은 경기 ${nLeft}</span></div>${joinBar}
             <div class="tt-row"><button class="pill green tc-btn" data-act="startAll" ${all.some(m => m.status === 'ready') ? '' : 'disabled'}>▶ 시작할 수 있는 경기 모두 시작</button>
             <button class="pill ${s.auto ? 'blue' : 'ghost-pill'} tc-btn" data-act="auto" title="두 팀이 모두 쉬고 있는 경기는 저절로 시작해요">되는 경기 바로 시작: ${s.auto ? '켜짐' : '꺼짐'}</button>
             ${s.format === 'leagueKO' && (!T.koBuilt || all.filter(m => !m.league).every(m => ['wait', 'ready', 'bye'].includes(m.status))) ? `<button class="pill ${s.place ? 'blue' : 'ghost-pill'} tc-btn" data-act="place" data-v="${s.place ? 0 : 1}" title="토너먼트 경기를 시작하기 전까지 바꿀 수 있어요. 떨어진 팀끼리도 겨뤄서 모든 팀의 순위를 정해요">순위 결정전: ${s.place ? '해요' : '안 해요'}</button>` : ''}
@@ -3877,7 +3890,7 @@ button.p-band:hover { transform: translateX(-8px); }
           const restCard = resting ? `<div class="rest-card"><div class="rest-big">${byeNow ? '부전승! 한 번 쉬고 올라가요' : '지금은 쉬는 차례예요'}</div>
             <p><b>튕긴 게 아니에요.</b> ${byeNow ? '짝이 없어서 경기 없이 다음으로 올라갔어요.' : myNext ? `다음 상대는 <b>${esc(this.tname(myNext.a === myT ? myNext.b : myNext.a))}</b>예요. 그 친구 경기가 끝나면 시작해요.` : '다른 경기가 끝나면 내 경기가 정해져요.'} 내 차례가 되면 <b>저절로</b> 경기 화면으로 가요.</p>
             <button class="pill blue tc-btn" data-act="watch" data-m="${playing[0].id}">기다리는 동안 다른 경기 구경하기 ▶︎</button></div>` : '';
-          top = `<div class="tt-title">${modeTag}${fmt[1]}</div>${myRank()}${lastTxt}${restCard}<p class="tt-sub">${myT < 0 && solo ? '대진표를 만든 뒤에 들어와서 이번 대회는 구경만 할 수 있어요. 진행 중인 경기를 <b>보러 갈</b> 수 있어요.' : myT < 0 ? '아직 팀이 없어요. 아래에서 <b>우리 팀</b>을 골라 주세요. (구경만 하려면 진행 중인 경기를 <b>보러 갈</b> 수 있어요)'
+          top = `<div class="tt-title">${modeTag}${fmt[1]}</div>${joinBar}${myRank()}${lastTxt}${restCard}<p class="tt-sub">${myT < 0 && solo ? '대진표를 만든 뒤에 들어와서 이번 대회는 구경만 할 수 있어요. 진행 중인 경기를 <b>보러 갈</b> 수 있어요.' : myT < 0 ? '아직 팀이 없어요. 아래에서 <b>우리 팀</b>을 골라 주세요. (구경만 하려면 진행 중인 경기를 <b>보러 갈</b> 수 있어요)'
             : myNow ? `<b>${esc(T.teams[myT].name)}</b> 경기가 진행 중이에요!`.replace('</b> 경기', solo ? '</b>의 경기' : '</b> 경기')
             : myNext ? `다음은 <b>${esc(T.teams[myT].name)}</b> 대 <b>${esc(this.tname(myNext.a === myT ? myNext.b : myNext.a))}</b>! 선생님이 시작하면 저절로 경기 화면으로 가요.`
             : out ? `<b>${esc(T.teams[myT].name)}</b>는 여기까지! 다른 경기를 응원하거나 보러 가요.` : `<b>${esc(T.teams[myT].name)}</b>의 다음 경기를 기다리고 있어요.`}</p>
