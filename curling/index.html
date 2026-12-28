@@ -2001,6 +2001,7 @@ button.p-band:hover { transform: translateX(-8px); }
   function connectionLost() {
     if (reconnecting || !joinCode) return;
     if (UI.V && UI.V.tour && (UI.V.phase === 'gameOver' || Tour.leaving)) { Tour.backToBracket(); return; }
+    if (Tour.link && Tour.inMatch && Tour.fixSeat()) return;   // 대회 중: 쉬는 친구·구경하던 친구는 끊김 창 대신 대진표로
     reconnecting = true;
     UI.showLost('방장과 연결이 끊어졌어요. 다시 연결하고 있어요...', true);
     tryReconnect(0);
@@ -3628,7 +3629,22 @@ button.p-band:hover { transform: translateX(-8px); }
       this.T = T;
       if (this.pending && this.pending.t === 'result') { const mt = T.matches.find(x => x.id === this.pending.mid); if (!mt || mt.status !== 'playing') this.pending = null; }
       if (!this.inMatch) { UI.show('tour'); }
+      else if (!host && reconnecting) this.fixSeat();   // 경기 방과 끊겨 있는 동안에는 본부가 아는 내 자리로 보낸다
       this.render();
+    },
+    // 경기 방 연결이 끊겼을 때 본부(선생님 크롬북)가 아는 내 자리로 간다.
+    //  - 지금 내 경기가 없다(쉬는 차례·구경 중·경기가 이미 끝남) → 대진표로
+    //  - 내 경기가 다른 방에서 열려 있다 → 그 방으로
+    //  - 내 경기 방이 그대로다 → false (하던 대로 다시 연결을 기다린다)
+    fixSeat() {
+      const T = this.T; if (!T || !this.link) return false;
+      const mineNow = T.matches.find(x => x.status === 'playing' && x.room && x.roster && x.roster.some(r => r.includes(me.id)));
+      if (mineNow && mineNow.id === this.inMatch && mineNow.room === joinCode) return false;
+      this.leaving = true; this.leaveRoom(); this.leaving = false; this.inMatch = null;
+      if (mineNow) { this.goMatch(mineNow.id, mineNow.room); return true; }
+      UI.show('tour'); this.render();
+      UI.toast('보던 경기 방이 닫혀서 대진표로 돌아왔어요. 튕긴 게 아니에요!');
+      return true;
     },
     myTeam() { const T = this.T; if (!T || this.hq) return -1; const mb = T.members[me.id]; return mb ? mb.team : -1; },
 
