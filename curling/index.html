@@ -688,6 +688,45 @@ button.p-band:hover { transform: translateX(-8px); }
 .end-chip .mtag { display: inline-block; font-weight: 400; color: #1a1400; background: linear-gradient(135deg, #ffd200, #ffb300); border-radius: 100px; padding: 1px 12px; margin-right: 10px; box-shadow: 0 0 12px rgba(255, 210, 0, .35); }
 @media (max-width: 900px) { .end-chip .mtag { display: block; margin: 0 0 3px; font-size: 13px; } }
 
+/* 규칙 배우기: 설명을 아래에 한 장씩 · 얼음판을 직접 누르는 문제 */
+.tu-read { text-align: center; }
+.tu-dots { display: inline-flex; gap: 6px; margin-left: 10px; vertical-align: 3px; }
+.tu-dots i { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, .22); }
+.tu-dots i.on { background: var(--yel); }
+.tu-page { font-size: 20px; max-width: 900px; margin: 4px auto 10px; }
+.tu-hand { align-self: center; font-size: 16px; font-weight: 700; color: #fff; background: rgba(255, 255, 255, .08); border: 1.5px dashed rgba(255, 255, 255, .45); border-radius: 100px; padding: 8px 16px; animation: tuHand 1.1s ease-in-out infinite; }
+@keyframes tuHand { 50% { border-color: var(--yel); color: var(--yel); } }
+.tu-choices .pill:disabled { opacity: .45; }
+.tu-score { display: inline-block; color: #1a1400; background: var(--yel); border-radius: 6px; padding: 0 9px; margin-right: 6px; }
+.tu-choice.team0 { border-color: rgba(255, 60, 105, .8); color: #ff9db3; }
+.tu-choice.team1 { border-color: rgba(255, 210, 0, .8); color: #ffe27a; }
+.tu-q b.tu-score { color: #1a1400; }
+
+/* ---- 팀전 / 개인전 고르기 ---- */
+.mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 14px 0 6px; }
+.mode { text-align: center; background: rgba(255, 255, 255, .05); border: 2px solid rgba(255, 255, 255, .18); border-radius: 16px; padding: 14px 12px; transition: all .2s; }
+.mode b { display: block; font-family: var(--title); font-weight: 400; font-size: 30px; line-height: 1.1; }
+.mode small { display: block; color: var(--muted); font-size: 14px; margin-top: 5px; }
+.mode.sel { border-color: var(--yel); background: rgba(255, 210, 0, .12); }
+.pick-now { margin: 10px 0 2px; font-size: 16px; font-weight: 700; }
+.pick-now b { display: inline-block; background: var(--yel); color: #1a1400; padding: 3px 12px; border-radius: 999px; font-size: 18px; margin-left: 6px; }
+.tt-warn { margin: 8px 0 0; padding: 8px 12px; border-radius: 10px; background: rgba(255, 150, 20, .16); border: 1.5px solid rgba(255, 150, 20, .6); font-size: 14.5px; line-height: 1.5; }
+.solo-list { margin-top: 6px; }
+.solo-head { font-weight: 700; font-size: 17px; margin-bottom: 8px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.solo-head b { font-size: 22px; }
+.solo-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.solo-chips .mchip { font-size: 16px; padding: 6px 13px; }
+.poster .mode { background: #fff; border: 3px solid var(--ink); border-radius: 0; color: var(--ink); }
+.poster .mode small { color: var(--soft); }
+.poster .mode:hover { background: var(--gray); }
+.poster .mode.sel { background: var(--pred); border-color: var(--pred); color: #fff; }
+.poster .mode.sel b { color: #fff; }
+.poster .mode.sel small { color: #ffe3e0; }
+.poster .pick-now { color: var(--ink); }
+.poster .pick-now b { background: var(--ink); color: #fff; border-radius: 0; }
+.poster .tt-warn { background: #fff4e0; border-color: #e08a00; color: var(--ink); }
+.poster .solo-head { color: var(--ink); }
+
 </style>
 <!-- 연결 도구(PeerJS). 한 곳이 막히면 다른 주소에서 불러온다 -->
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js&quot;><\/script>')"></script>
@@ -722,7 +761,7 @@ button.p-band:hover { transform: translateX(-8px); }
         <button id="btnCreate" class="p-cell">방 만들기</button>
         <div class="p-cell p-join"><input id="codeInput" inputmode="numeric" maxlength="4" placeholder="방 번호" autocomplete="off"><button id="btnJoin">들어가기</button></div>
       </div></div>
-    <button id="btnTour" class="p-band b-red"><span class="p-no">04</span><b>토너먼트</b><small>반 전체가 모둠끼리 겨뤄요</small></button>
+    <button id="btnTour" class="p-band b-red"><span class="p-no">04</span><b>토너먼트</b><small>모둠끼리, 또는 한 명씩 겨뤄요</small></button>
     <button id="btnPractice" class="p-band b-gray"><span class="p-no">05</span><b>혼자 연습하기</b></button>
     <div class="p-foot"><p id="homeMsg" class="msg"></p><button id="btnHelp" class="p-link">게임 방법</button></div>
     <p id="netMode" class="tiny"></p>
@@ -1270,61 +1309,106 @@ button.p-band:hover { transform: translateX(-8px); }
     return '과녁 옆으로 벗어났어요. 겨냥을 다시 해 봐요.';
   };
   const scoreText = r => r.team < 0 ? '점수 없음' : `${TEAMS[r.team].name} ${r.points}점`;
-  const SCORE_CHOICES = ['빨강 1점', '빨강 2점', '노랑 1점', '노랑 2점'];
+  // 점수 세기 문제: 점수를 얻는 돌을 얼음판에서 직접 모두 누른다
   const scoreQuiz = (stones, explain) => ({
-    type: 'quiz', stones, question: '이대로 한 판이 끝났어요. <b>어느 팀이 몇 점</b>을 얻을까요?',
-    choices: SCORE_CHOICES, answer: G => SCORE_CHOICES.indexOf(scoreText(P.scoreEnd(G.stones))), explain,
+    type: 'quiz', kind: 'multi', stones, question: '이대로 한 판이 끝났어요. <b>점수를 얻는 돌</b>을 얼음판에서 <b>모두 눌러요.</b>',
+    explain, dhl: ['button', 'dist'],
     after: G => { const r = P.scoreEnd(G.stones); G.scoring = r.ranked.slice(0, r.points).map(z => z.id); },
   });
+  // rule: 한 장씩 넘겨 보는 설명. hl = 그 설명을 읽는 동안 얼음판에 표시할 곳
   const TUTOR = [
-    { lesson: '돌 던지기', type: 'throw',
-      rule: '<p>컬링은 돌을 얼음 위로 밀어서 <b>과녁 안에 멈추게</b> 하는 경기예요.</p><p>왼쪽의 돌을 잡고 <b>뒤로 당겼다가 놓으면</b> 돌이 나가요. 많이 당길수록 세게 나가요.</p>',
+    { lesson: '돌 던지기', type: 'throw', goalHl: ['house'],
+      rule: [
+        { t: '컬링은 돌을 얼음 위로 밀어서 <b>과녁 안에 멈추게</b> 하는 경기예요. 반짝이는 동그라미가 <b>과녁</b>이에요.', hl: ['house'] },
+        { t: '과녁 <b>가운데</b>에 가까울수록 좋아요. 가운데의 작은 점을 잘 봐 두어요.', hl: ['button'] },
+        { t: '이제 던져 봐요. 왼쪽의 돌을 잡고 <b>뒤로 당겼다가 놓으면</b> 돌이 나가요. 많이 당길수록 세게 나가요.', hl: ['house'] },
+      ],
       goal: '돌을 파란 과녁 안에 멈춰요',
       check: (G, th) => P.inHouse(th) ? { ok: true, msg: '돌이 과녁 안에 멈췄어요!' } : { ok: false, msg: whyMiss(th) } },
-    { lesson: '돌이 빠지는 선', type: 'quiz', cam: 26,
-      rule: '<p>던진 돌이 <b>빨간 선을 넘지 못하면</b> 그 돌은 빼요.</p><p>돌이 <b>끝선을 넘어가도</b> 빼요. 옆 벽에 닿아도 빼요.</p><p>빨간 선과 끝선 사이에 멈춘 돌만 얼음 위에 남아요.</p>',
+    { lesson: '돌이 빠지는 선', type: 'quiz', kind: 'pick', cam: 26,
+      rule: [
+        { t: '던진 돌이 <b>빨간 선을 넘지 못하면</b> 그 돌은 빼요. 빨갛게 칠한 곳에 멈춘 돌이에요.', hl: ['hog', 'short'] },
+        { t: '돌이 <b>끝선을 넘어가도</b> 빼요. 옆 벽에 닿아도 빼요.', hl: ['back', 'over'] },
+        { t: '<b>빨간 선과 끝선 사이</b>(초록색으로 칠한 곳)에 멈춘 돌만 얼음 위에 남아요.', hl: ['hog', 'back', 'keep'] },
+      ],
       stones: [[0, 20.7, -0.9], [0, 25.2, 0.2], [0, 30.75, 0.9]],
-      question: '빨강 돌 세 개 중에서 <b>얼음 위에 남는 돌</b>은 어느 것일까요?',
-      choices: ['빨간 선 앞에 멈춘 돌', '빨간 선과 끝선 사이에 멈춘 돌', '끝선을 넘어간 돌'], answer: () => 1,
-      explain: '빨간 선을 못 넘은 돌과 끝선을 넘어간 돌은 빼요. 가운데 돌만 남아요.',
+      question: '빨강 돌 세 개 중에서 <b>얼음 위에 남는 돌</b>을 얼음판에서 <b>눌러요.</b>',
+      right: (G, z) => z.x >= S.farHog && z.x <= S.back,
+      wrong: (G, z) => z.x < S.farHog ? '이 돌은 빨간 선을 넘지 못했어요. 그래서 빼요. 다른 돌을 눌러 봐요.' : '이 돌은 끝선을 넘어갔어요. 그래서 빼요. 다른 돌을 눌러 봐요.',
+      explain: '맞아요! 빨간 선을 못 넘은 돌과 끝선을 넘어간 돌은 빼요. 이 돌만 남아요.', dhl: ['hog', 'back', 'keep'],
       after: G => { for (const z of G.stones) if (z.inPlay && (z.x < S.farHog || z.x > S.back)) { z.inPlay = false; z.out = true; } } },
-    { lesson: '얼음 닦기', type: 'throw', auto: { y: -0.45, power: P.distToPower(25.8), spin: 1, x0: 0, drag: false, exact: true },
-      rule: '<p>돌이 가는 길의 <b>얼음을 닦으면</b> 돌이 <b>더 멀리</b> 가고 <b>덜 휘어요.</b></p><p>닦아서 돌의 방향을 바꿀 수는 없어요.</p><p>돌이 움직일 때 얼음 위를 쓱싹쓱싹 문지르면 닦을 수 있어요.</p>',
+    { lesson: '얼음 닦기', type: 'throw', auto: { y: -0.45, power: P.distToPower(25.8), spin: 1, x0: 0, drag: false, exact: true }, goalHl: ['house'],
+      rule: [
+        { t: '돌이 가는 길의 <b>얼음을 닦으면</b> 돌이 <b>더 멀리</b> 가고 <b>덜 휘어요.</b> 닦아서 돌의 방향을 바꿀 수는 없어요.' },
+        { t: '돌이 움직일 때 <b>돌 앞의 얼음</b>을 쓱싹쓱싹 문지르면 닦을 수 있어요. 친구가 약하게 던진 돌을 <b>과녁</b>까지 보내 봐요.', hl: ['house'] },
+      ],
       goal: '친구가 돌을 약하게 던졌어요. 얼음을 닦아서 과녁 안까지 보내요',
       check: (G, th) => P.inHouse(th) ? { ok: true, msg: '열심히 닦아서 돌이 과녁까지 갔어요!' } : { ok: false, msg: '돌이 과녁에 못 미쳤어요. 돌이 움직이는 동안 쉬지 말고 쓱싹쓱싹 문질러요.' } },
-    { lesson: '휘는 돌', type: 'throw', stones: [[1, 24.6, 0]],
-      rule: '<p>돌은 돌리는 방향으로 <b>조금씩 휘면서</b> 가요. 똑바로 가는 돌은 없어요.</p><p>그래서 앞을 막고 있는 돌을 <b>돌아서</b> 그 뒤로 들어갈 수 있어요.</p><p>아래의 <b>휘는 방향</b> 버튼과 옆의 <b>출발 자리</b>를 바꿔 가며 길을 찾아봐요.</p>',
+    { lesson: '휘는 돌', type: 'throw', stones: [[1, 24.6, 0]], goalHl: ['ring8', 'block'],
+      rule: [
+        { t: '돌은 돌리는 방향으로 <b>조금씩 휘면서</b> 가요. 똑바로 가는 돌은 없어요.' },
+        { t: '그래서 <b>앞을 막고 있는 돌</b>을 <b>돌아서</b> 그 뒤로 들어갈 수 있어요. 노랑 돌이 길을 막고 있어요.', hl: ['block'] },
+        { t: '노랑 돌에 닿지 않고 <b>흰 원 안쪽</b>(반짝이는 곳)에 멈춰 봐요. <b>휘는 방향</b> 버튼과 <b>출발 자리</b>를 바꿔 가며 길을 찾아요.', hl: ['ring8', 'block'] },
+      ],
       goal: '앞을 막은 노랑 돌에 닿지 않고, 흰 원 안쪽에 돌을 멈춰요',
       check: (G, th) => th.touched ? { ok: false, msg: '노랑 돌에 닿았어요. 출발 자리를 옆으로 옮기고 휘어서 들어가게 해 봐요.' }
         : th.inPlay && P.distToTee(th) - S.stoneR <= S.ring8 ? { ok: true, msg: '막은 돌을 돌아서 가운데로 들어갔어요!' }
         : P.inHouse(th) ? { ok: false, msg: '과녁에는 들어갔어요! 조금만 더 가운데(흰 원 안쪽)로 보내 봐요.' } : { ok: false, msg: whyMiss(th) } },
-    Object.assign(scoreQuiz([[0, 28.5, 0.2], [1, 27.6, -0.5], [0, 29.2, 0.9]], '가운데에 가장 가까운 돌이 빨강이에요. 그다음으로 가까운 돌은 노랑이라서, 빨강은 1점만 얻어요.'),
-      { lesson: '점수 세기', rule: '<p>한 판이 끝나면 <b>과녁 가운데에 가장 가까운 돌의 팀만</b> 점수를 얻어요.</p><p>점수는 <b>상대 팀의 가장 가까운 돌보다 더 가까운 우리 돌의 개수</b>예요.</p><p>과녁 밖에 있는 돌은 세지 않아요.</p>' }),
-    scoreQuiz([[0, 28.2, -0.3], [0, 28.9, 0.5], [1, 27.3, 0.6], [1, 29.3, -1.0]], '빨강 돌 두 개가 모두 노랑의 가장 가까운 돌보다 가운데에 가까워요. 그래서 빨강 2점이에요.'),
-    scoreQuiz([[1, 28.6, 0.4], [0, 27.7, -0.6], [0, 28.9, -0.9], [1, 26.0, 0.3]], '가운데에 가장 가까운 돌은 노랑이에요. 다른 노랑 돌은 과녁 밖이라 세지 않아요. 그래서 노랑 1점이에요.'),
-    { lesson: '쳐내기', type: 'throw', stones: [[1, 28.2, 0.1]],
-      rule: '<p>상대 돌을 <b>세게 맞혀서 과녁 밖으로</b> 밀어낼 수 있어요. 이것을 <b>쳐내기</b>라고 해요.</p><p>세게 던진 돌은 거의 휘지 않고 똑바로 가요.</p>',
+    Object.assign(scoreQuiz([[0, 28.5, 0.2], [1, 27.6, -0.5], [0, 29.2, 0.9]], '맞아요! 가운데에 가장 가까운 돌이 빨강이에요. 그다음으로 가까운 돌은 노랑이라서, 빨강은 1점만 얻어요.'),
+      { lesson: '점수 세기', ruleStones: [[0, 28.6, -0.25], [0, 27.85, 0.5], [1, 29.1, -0.85], [1, 26.1, 1.0]],
+        rule: [
+          { t: '한 판이 끝나면 <b>과녁 가운데에 가장 가까운 돌의 팀만</b> 점수를 얻어요. 지금은 <b>빨강 돌</b>(1번)이 가장 가까워요.', hl: ['button', 'dist1'] },
+          { t: '가운데에서 가까운 차례대로 번호를 붙였어요. <b>상대 돌(3번 노랑)보다 더 가까운 우리 돌</b>이 2개예요. 그래서 <b>빨강 2점</b>이에요.', hl: ['button', 'dist'] },
+          { t: '<b>과녁 밖에 있는 돌</b>은 세지 않아요. ✕ 표시한 노랑 돌은 과녁 밖이에요.', hl: ['house', 'outside'] },
+        ] }),
+    scoreQuiz([[0, 28.2, -0.3], [0, 28.9, 0.5], [1, 27.3, 0.6], [1, 29.3, -1.0]], '맞아요! 빨강 돌 두 개가 모두 노랑의 가장 가까운 돌보다 가운데에 가까워요. 그래서 빨강 2점이에요.'),
+    scoreQuiz([[1, 28.6, 0.4], [0, 27.7, -0.6], [0, 28.9, -0.9], [1, 26.0, 0.3]], '맞아요! 가운데에 가장 가까운 돌은 노랑이에요. 다른 노랑 돌은 과녁 밖이라 세지 않아요. 그래서 노랑 1점이에요.'),
+    { lesson: '쳐내기', type: 'throw', stones: [[1, 28.2, 0.1]], goalHl: ['block'],
+      rule: [
+        { t: '상대 돌을 <b>세게 맞혀서 과녁 밖으로</b> 밀어낼 수 있어요. 이것을 <b>쳐내기</b>라고 해요.', hl: ['block', 'house'] },
+        { t: '세게 던진 돌은 거의 휘지 않고 똑바로 가요. 반짝이는 <b>노랑 돌</b>을 맞혀서 과녁 밖으로 쳐내 봐요.', hl: ['block'] },
+      ],
       goal: '과녁 안의 노랑 돌을 맞혀서 과녁 밖으로 쳐내요',
       check: (G, th) => { const y = G.stones.find(z => z.team === 1 && z.num === 0);
         return !P.inHouse(y) ? { ok: true, msg: '노랑 돌을 과녁 밖으로 쳐냈어요!' } : th.touched ? { ok: false, msg: '맞혔지만 노랑 돌이 아직 과녁 안에 있어요. 더 세게 던져 봐요.' } : { ok: false, msg: '노랑 돌을 맞히지 못했어요. 겨냥을 다시 해 봐요.' }; } },
-    { lesson: '보호 구역', type: 'quiz', stones: [[1, 24.8, 0.3], [0, 28.0, -0.6]],
-      rule: '<p>빨간 선과 과녁 사이를 <b>보호 구역</b>이라고 해요.</p><p>한 판에서 두 팀이 던진 돌이 <b>모두 합쳐 5개가 될 때까지</b>는 보호 구역에 있는 <b>상대 돌을 쳐내면 안 돼요.</b></p><p>쳐내면 돌들을 제자리로 돌려놓고, 내가 던진 돌을 빼요. 과녁 안에 있는 돌은 언제든지 쳐내도 돼요.</p>',
-      question: '지금은 이번 판의 <b>3번째 돌</b>을 던질 차례예요. 빨강 팀이 보호 구역의 노랑 돌을 쳐내도 될까요?',
+    { lesson: '보호 구역', type: 'quiz', kind: 'zone', cam: 26.4, ruleStones: [[1, 24.8, 0.3], [1, 28.1, 0.4]],
+      rule: [
+        { t: '주황색으로 칠한 곳이 <b>보호 구역</b>이에요. <b>빨간 선부터 가운데 선까지</b>인데, <b>과녁 안은 빼요.</b>', hl: ['fgz'], cam: 26.4 },
+        { t: '한 판에서 두 팀이 던진 돌이 <b>모두 합쳐 5개가 될 때까지</b>는 보호 구역에 있는 <b>상대 돌</b>(🛡 표시)을 <b>쳐내면 안 돼요.</b>', hl: ['fgz', 'guard'], cam: 26.4 },
+        { t: '쳐내면 돌들을 제자리로 돌려놓고, 내가 던진 돌을 빼요. <b>과녁 안에 있는 돌</b>은 언제든지 쳐내도 돼요.', hl: ['fgz', 'guard', 'house'], cam: 26.4 },
+      ],
+      question: '<b>보호 구역</b>이 어디일까요? 얼음판에서 보호 구역을 <b>눌러 봐요.</b>',
+      judge: (x, y) => {
+        const p = { x, y, inPlay: true };
+        if (Math.abs(y) > S.halfW || x > S.end) return { ok: false, msg: '얼음판 안에서 찾아봐요.' };
+        if (P.distToTee(p) <= S.houseR) return { ok: false, msg: '거기는 과녁 안이에요. 과녁 안은 보호 구역이 아니에요.' };
+        if (x < S.farHog) return { ok: false, msg: '거기는 빨간 선 앞이에요. 보호 구역은 빨간 선을 넘어간 곳에 있어요.' };
+        if (x > S.tee) return { ok: false, msg: '거기는 가운데 선을 지난 곳이에요. 보호 구역은 빨간 선부터 가운데 선까지예요.' };
+        return { ok: true, msg: '맞아요! 빨간 선부터 가운데 선까지, 과녁을 뺀 곳이 보호 구역이에요.' };
+      }, dhl: ['fgz'] },
+    { type: 'quiz', cam: 26.4, stones: [[1, 24.8, 0.3], [0, 28.0, -0.6]], qhl: ['fgz', 'guard'], count: 3,
+      question: '지금은 이번 판의 <b>3번째 돌</b>을 던질 차례예요. 빨강 팀이 보호 구역의 노랑 돌(🛡)을 쳐내도 될까요?',
       choices: ['쳐내도 돼요', '쳐내면 안 돼요'], answer: () => 1, explain: '아직 5개를 다 던지지 않았어요. 보호 구역의 상대 돌은 쳐내면 안 돼요.' },
-    { type: 'quiz', stones: [[1, 24.8, 0.3], [0, 28.0, -0.6]],
-      question: '이번에는 <b>7번째 돌</b>을 던질 차례예요. 빨강 팀이 보호 구역의 노랑 돌을 쳐내도 될까요?',
+    { type: 'quiz', cam: 26.4, stones: [[1, 24.8, 0.3], [0, 28.0, -0.6]], qhl: ['fgz', 'guard'], count: 7,
+      question: '이번에는 <b>7번째 돌</b>을 던질 차례예요. 빨강 팀이 보호 구역의 노랑 돌(🛡)을 쳐내도 될까요?',
       choices: ['쳐내도 돼요', '쳐내면 안 돼요'], answer: () => 0, explain: '돌 5개를 던진 다음(6번째 돌부터)에는 보호 구역의 돌도 쳐낼 수 있어요.' },
-    { type: 'quiz', stones: [[1, 28.1, 0.4]],
-      question: '지금은 <b>3번째 돌</b>을 던질 차례예요. <b>과녁 안에 있는</b> 노랑 돌을 쳐내도 될까요?',
-      choices: ['쳐내도 돼요', '쳐내면 안 돼요'], answer: () => 0, explain: '과녁 안에 있는 돌은 보호 구역의 돌이 아니에요. 언제든지 쳐내도 돼요.' },
-    { lesson: '마지막 돌 (망치)', type: 'throw', stones: [[1, 28.9, 1.4]], star: true,
-      rule: '<p>한 판에서 <b>마지막 돌</b>을 던지는 팀이 유리해요. 마지막에 점수를 뒤집을 수 있기 때문이에요. 이 돌을 <b>망치</b>라고 불러요.</p><p><b>점수를 못 낸 팀</b>이 다음 판의 망치를 가져요. 아무도 점수를 못 내면 망치는 그대로예요.</p>',
+    { type: 'quiz', kind: 'pick', cam: 26.4, stones: [[1, 24.8, 0.3], [1, 28.1, 0.4]], count: 3,
+      question: '지금은 <b>3번째 돌</b>을 던질 차례예요. 노랑 돌 두 개 중에서 <b>쳐내면 안 되는 돌</b>을 <b>눌러요.</b>',
+      right: (G, z) => P.inFGZ(z),
+      wrong: () => '이 돌은 과녁 안에 있어요. 과녁 안에 있는 돌은 언제든지 쳐내도 돼요. 다른 돌을 눌러 봐요.',
+      explain: '맞아요! 이 돌은 보호 구역에 있어서 지금은 쳐내면 안 돼요. 과녁 안의 돌은 언제든지 쳐내도 돼요.', dhl: ['fgz', 'guard'] },
+    { lesson: '마지막 돌 (망치)', type: 'throw', stones: [[1, 28.9, 1.4]], star: true, goalHl: ['button', 'block'],
+      rule: [
+        { t: '한 판에서 <b>마지막 돌</b>을 던지는 팀이 유리해요. 마지막에 점수를 뒤집을 수 있기 때문이에요. 이 돌을 <b>망치</b>라고 불러요.' },
+        { t: '<b>점수를 못 낸 팀</b>이 다음 판의 망치를 가져요. 아무도 점수를 못 내면 망치는 그대로예요.' },
+        { t: '지금 과녁에는 <b>노랑 돌</b> 하나뿐이에요. 이대로 끝나면 노랑 1점이에요. 마지막 돌로 뒤집어 봐요!', hl: ['button', 'dist1'] },
+      ],
       goal: '이번 판의 마지막 돌이에요! 노랑 돌보다 가운데에 가깝게 멈추거나 노랑 돌을 쳐내서 빨강이 점수를 얻게 해요',
       check: (G, th) => { const r = P.scoreEnd(G.stones);
         return r.team === 0 ? { ok: true, msg: `마지막 돌로 빨강이 ${r.points}점을 얻었어요!` } : { ok: false, msg: r.team === 1 ? '아직 노랑 돌이 가운데에 더 가까워요. 다시 해 봐요.' : '과녁 안에 돌이 없어서 점수가 없어요. 다시 해 봐요.' }; } },
-    { type: 'quiz', question: '이번 판에서 <b>빨강 팀이 2점</b>을 얻었어요. 다음 판의 마지막 돌(망치)은 어느 팀이 던질까요?',
+    { type: 'quiz', teamBtn: true, question: '이번 판에서 <b>빨강 팀이 2점</b>을 얻었어요. 다음 판의 마지막 돌(망치)은 어느 팀이 던질까요?',
       choices: ['빨강 팀', '노랑 팀'], answer: () => 1, explain: '점수를 못 낸 노랑 팀이 다음 판의 마지막 돌을 던져요.' },
-    { type: 'quiz', question: '망치는 노랑 팀에게 있었어요. 그런데 이번 판은 <b>아무도 점수를 못 냈어요.</b> 다음 판의 망치는 어느 팀일까요?',
+    { type: 'quiz', teamBtn: true, question: '망치는 노랑 팀에게 있었어요. 그런데 이번 판은 <b>아무도 점수를 못 냈어요.</b> 다음 판의 망치는 어느 팀일까요?',
       choices: ['빨강 팀', '노랑 팀'], answer: () => 1, explain: '아무도 점수를 못 내면 망치는 그대로예요. 노랑 팀이 계속 가져요.' },
   ];
   { let n = 0, name = ''; for (const st of TUTOR) { if (st.rule) { n++; name = st.lesson; } st.lessonNo = n; st.lesson = name; } }
@@ -1502,21 +1586,25 @@ button.p-band:hover { transform: translateX(-8px); }
     // ----- 규칙 배우기 -----
     tutorStage(i) {
       const G = this.G, st = TUTOR[i];
-      G.tutor = { i, n: TUTOR.length, step: st.rule ? 'rule' : '', tries: 0, pick: -1, ok: false, msg: '', cam: st.cam || 0 };
-      this.tutorSetup();
-      if (st.rule) this.push(); else this.tutorGo();
+      G.tutor = { i, n: TUTOR.length, step: st.rule ? 'rule' : '', tries: 0, pick: -1, ok: false, msg: '', cam: st.cam || 0, page: 0, sel: [], click: null };
+      if (st.rule) { this.tutorSetup(st.ruleStones || st.stones); this.tutorCam(); this.push(); } else this.tutorGo();
     }
-    tutorSetup() {
+    tutorCam() {       // 설명 장마다 보여 줄 곳이 다를 수 있다
+      const tu = this.G.tutor, st = TUTOR[tu.i], rd = tu.step === 'rule' || tu.step === 'reread';
+      const pg = rd && (tu.step === 'reread' ? TUTOR[tu.ruleOf] : st).rule[tu.page];
+      tu.cam = (pg && pg.cam) || (tu.step === 'reread' ? TUTOR[tu.ruleOf].cam : st.cam) || 0;
+    }
+    tutorSetup(list) {
       const G = this.G, st = TUTOR[G.tutor.i], cnt = [0, 0];
       G.stones = [];
       for (let t = 0; t < 2; t++) for (let k = 0; k < STONES_PER_TEAM; k++) G.stones.push(P.makeStone(t * STONES_PER_TEAM + k, t, k));
-      for (const [team, x, y] of st.stones || []) { const z = G.stones.find(q => q.team === team && q.num === cnt[team]); cnt[team]++; Object.assign(z, { x, y, inPlay: true }); }
+      for (const [team, x, y] of list || st.stones || []) { const z = G.stones.find(q => q.team === team && q.num === cnt[team]); cnt[team]++; Object.assign(z, { x, y, inPlay: true }); }
       G.scoring = []; G.thrownId = -1; G.cur = null; G.phase = 'tutor'; G.throwIdx = 8; G.result = null;
       this.tutorCnt = cnt;
     }
-    tutorGo() {        // 설명을 읽고 '해 보기'를 눌렀을 때 (다시 하기도 여기로)
+    tutorGo() {        // 설명을 다 읽고 '해 보기'를 눌렀을 때 (다시 하기도 여기로)
       const G = this.G, tu = G.tutor, st = TUTOR[tu.i];
-      this.tutorSetup(); tu.pick = -1; tu.msg = ''; tu.ok = false;
+      this.tutorSetup(); tu.pick = -1; tu.msg = ''; tu.ok = false; tu.sel = []; tu.click = null; tu.page = 0; tu.cam = st.cam || 0;
       if (st.type === 'quiz') { tu.step = 'quiz'; this.push(); return; }
       const begin = () => {
         G.cur = { team: 0, k: this.tutorCnt[0], pid: me.id };
@@ -1530,6 +1618,13 @@ button.p-band:hover { transform: translateX(-8px); }
       }
       begin(); this.push();
     }
+    tutorPage(d) {     // 설명 한 장 앞으로 · 뒤로
+      const tu = this.G.tutor; if (!tu || !['rule', 'reread'].includes(tu.step)) return;
+      const rs = tu.step === 'reread' ? TUTOR[tu.ruleOf] : TUTOR[tu.i], p = tu.page + d;
+      if (p < 0) return;
+      if (p >= rs.rule.length) return tu.step === 'reread' ? this.tutorBack() : this.tutorGo();
+      tu.page = p; this.tutorCam(); this.push();
+    }
     tutorJudge(th) {
       const G = this.G, tu = G.tutor, st = TUTOR[tu.i];
       const r = st.check(G, th);
@@ -1539,21 +1634,58 @@ button.p-band:hover { transform: translateX(-8px); }
       if (r.ok) Snd.ding();
       this.push();
     }
-    tutorPick(k) {
+    tutorEnd(ok, msg) {
       const G = this.G, tu = G.tutor, st = TUTOR[tu.i];
-      if (!tu || tu.step !== 'quiz') return;
-      tu.pick = k; tu.ok = k === st.answer(G); tu.tries++; tu.step = 'done';
-      tu.msg = tu.ok ? st.explain : '다시 생각해 봐요. 규칙을 다시 읽어 봐도 좋아요.';
-      if (tu.ok) { if (st.after) st.after(G); Snd.ding(); }
+      tu.ok = ok; tu.msg = msg; tu.tries++; tu.step = 'done';
+      if (ok) { if (st.after) st.after(G); Snd.ding(); }
       this.push();
+    }
+    tutorPick(k) {     // 보기 단추를 고르는 문제
+      const G = this.G, tu = G.tutor, st = TUTOR[tu.i];
+      if (!tu || tu.step !== 'quiz' || st.kind) return;
+      tu.pick = k;
+      const ok = k === st.answer(G);
+      this.tutorEnd(ok, ok ? st.explain : '다시 생각해 봐요. 규칙을 다시 읽어 봐도 좋아요.');
+    }
+    tutorTap(x, y) {   // 얼음판을 직접 누르는 문제 (x, y 는 얼음판 위의 자리)
+      const G = this.G, tu = G.tutor; if (!tu || tu.step !== 'quiz') return;
+      const st = TUTOR[tu.i]; if (!st.kind) return;
+      if (st.kind === 'zone') { tu.click = { x, y }; const r = st.judge(x, y); return this.tutorEnd(r.ok, r.msg); }
+      const near = G.stones.filter(s => s.inPlay).map(s => ({ s, d: Math.hypot(s.x - x, s.y - y) })).sort((a, b) => a.d - b.d)[0];
+      if (!near || near.d > S.stoneR * 2.8) return;
+      const z = near.s;
+      if (st.kind === 'multi') {
+        tu.sel = tu.sel.includes(z.id) ? tu.sel.filter(id => id !== z.id) : tu.sel.concat(z.id);
+        Snd.tone(tu.sel.includes(z.id) ? 700 : 440, 0.07, 'sine', 0.12); this.push(); return;
+      }
+      tu.sel = [z.id];
+      const ok = st.right(G, z);
+      this.tutorEnd(ok, ok ? st.explain : st.wrong(G, z));
+    }
+    tutorSubmit() {    // 점수 돌을 다 고른 뒤
+      const G = this.G, tu = G.tutor; if (!tu || tu.step !== 'quiz') return;
+      const st = TUTOR[tu.i]; if (st.kind !== 'multi' || !tu.sel.length) return;
+      const r = P.scoreEnd(G.stones), ans = r.ranked.slice(0, r.points).map(z => z.id);
+      const ss = tu.sel.map(id => G.stones.find(z => z.id === id));
+      const ok = ans.length === tu.sel.length && ans.every(id => tu.sel.includes(id));
+      const msg = ok ? `${st.explain}`
+        : ss.some(z => !P.inHouse(z)) ? '과녁 밖에 있는 돌을 골랐어요. 과녁 밖의 돌은 세지 않아요.'
+        : ss.some(z => z.team !== r.team) ? '가운데에 가장 가까운 돌이 어느 색인지 먼저 봐요. 그 색 팀의 돌만 점수를 얻어요.'
+        : tu.sel.length > ans.length ? '상대 돌보다 가운데에서 먼 돌은 점수가 아니에요. 가까운 차례대로 살펴봐요.'
+        : '점수를 얻는 돌이 더 있어요. 상대 돌보다 가운데에 가까운 돌을 모두 골라요.';
+      this.tutorEnd(ok, msg);
     }
     tutorNext() {
       const tu = this.G.tutor;
       if (tu.i + 1 < TUTOR.length) this.tutorStage(tu.i + 1);
       else { tu.step = 'finish'; this.G.phase = 'tutor'; this.push(); }
     }
-    tutorRule() { const tu = this.G.tutor; let i = tu.i; while (i > 0 && !TUTOR[i].rule) i--; this.tutorShowRule = true; tu.ruleOf = i; tu.step2 = tu.step; tu.step = 'reread'; this.push(); }
-    tutorBack() { const tu = this.G.tutor; tu.step = tu.step2 || 'quiz'; this.push(); }
+    tutorRule() {      // 문제를 풀다가 규칙 다시 보기
+      const tu = this.G.tutor; let i = tu.i; while (i > 0 && !TUTOR[i].rule) i--;
+      tu.ruleOf = i; tu.step2 = tu.step; tu.step = 'reread'; tu.page = 0; tu.sel = []; tu.click = null;
+      this.tutorSetup(TUTOR[i].ruleStones || TUTOR[i].stones); this.tutorCam(); this.push();
+    }
+    tutorBack() { const tu = this.G.tutor; tu.step = tu.step2 || 'quiz'; tu.page = 0; tu.sel = []; tu.click = null; this.tutorSetup(); tu.cam = TUTOR[tu.i].cam || 0; this.push(); }
 
     // ----- 경기 진행 -----
     startGame() {
@@ -2019,7 +2151,7 @@ button.p-band:hover { transform: translateX(-8px); }
       tg.classList.toggle('hidden', !showGoal);
       if (showGoal) tg.innerHTML = `<b>할 일</b>${tst.goal}`;
       const tov = $('overlay');
-      if (tov.dataset.kind === 'tutor' && !(V.phase === 'tutor' && ['rule', 'finish', 'reread'].includes(V.tutor.step))) { tov.classList.add('hidden'); tov.dataset.kind = ''; }
+      if (tov.dataset.kind === 'tutor' && !(V.phase === 'tutor' && V.tutor.step === 'finish')) { tov.classList.add('hidden'); tov.dataset.kind = ''; }
       for (let t = 0; t < 2; t++) {
         const used = V.stones.filter(s => s.team === t && (s.inPlay || s.out)).length;
         let h = `<span class="lbl">${TEAMS[t].name} 남은 돌 ${STONES_PER_TEAM - used}개</span>`;
@@ -2095,7 +2227,7 @@ button.p-band:hover { transform: translateX(-8px); }
     // ---------- 규칙 배우기 화면 ----------
     renderTutor() {
       const V = this.V, tu = V.tutor, st = TUTOR[tu.i], panel = $('panel'), ov = $('overlay'), card = $('ovCard');
-      const key = 'tutor|' + tu.i + '|' + tu.step + '|' + tu.pick + '|' + tu.tries;
+      const key = 'tutor|' + tu.i + '|' + tu.step + '|' + tu.pick + '|' + tu.tries + '|' + tu.page + '|' + (tu.sel || []).join(',');
       if (key === this.panelKey) return;
       this.panelKey = key;
       if (tu.step !== 'done') this.trails = {};      // 앞 문제에서 돌이 지나간 자국은 지운다
@@ -2103,11 +2235,14 @@ button.p-band:hover { transform: translateX(-8px); }
       const head = `<div class="tu-tag">규칙 ${st.lessonNo} · ${esc(st.lesson)}</div>`;
       const showCard = h => { card.innerHTML = h; ov.dataset.kind = 'tutor'; ov.dataset.key = ''; ov.classList.remove('hidden'); };
       if (tu.step === 'rule' || tu.step === 'reread') {
-        const rs = tu.step === 'reread' ? TUTOR[tu.ruleOf] : st;
-        showCard(`<div class="tu-card">${head}<div class="ov-title">${esc(rs.lesson)}</div><div class="tu-rule">${rs.rule}</div>
-          <div class="ov-btns"><button class="pill green big" id="tuGo">${tu.step === 'reread' ? '문제로 돌아가기' : st.type === 'quiz' ? '문제 풀기 ▶' : '해 보기 ▶'}</button></div></div>`);
-        $('tuGo').onclick = () => tu.step === 'reread' ? host.tutorBack() : host.tutorGo();
-        panel.innerHTML = `<div class="wait"><div class="w-main">규칙을 읽어 봐요</div></div>`;
+        // 설명은 얼음판을 가리지 않게 아래에 한 장씩 보여 준다. 얼음판에는 그 설명이 말하는 곳을 표시한다
+        const rs = tu.step === 'reread' ? TUTOR[tu.ruleOf] : st, pg = rs.rule[tu.page], lastPg = tu.page + 1 >= rs.rule.length;
+        const goTxt = !lastPg ? '다음 ▶' : tu.step === 'reread' ? '문제로 돌아가기 ▶' : st.type === 'quiz' ? '문제 풀기 ▶' : '해 보기 ▶';
+        panel.innerHTML = `<div class="tu-quiz tu-read">${head}<span class="tu-dots">${rs.rule.map((x, k) => `<i class="${k === tu.page ? 'on' : ''}"></i>`).join('')}</span>
+          <div class="tu-q tu-page">${pg.t}</div>
+          <div class="tu-choices">${tu.page > 0 ? '<button class="pill ghost-pill" id="tuPrev">◀ 앞으로</button>' : ''}<button class="pill green" id="tuGo">${goTxt}</button></div></div>`;
+        $('tuGo').onclick = () => host.tutorPage(1);
+        if ($('tuPrev')) $('tuPrev').onclick = () => host.tutorPage(-1);
       } else if (tu.step === 'finish') {
         showCard(`<div class="tu-card"><div class="ov-icon">🎓</div><div class="ov-title">규칙을 모두 배웠어요!</div>
           <div class="tu-rule"><p>이제 배운 규칙으로 진짜 경기를 해 봐요.</p>
@@ -2122,16 +2257,21 @@ button.p-band:hover { transform: translateX(-8px); }
       } else if (tu.step === 'auto') {
         panel.innerHTML = `<div class="wait">${head}<div class="w-main">친구가 돌을 던져요. 닦을 준비!</div><div class="w-sub">돌이 움직이면 얼음 위를 <b>쓱싹쓱싹</b> 문질러요.</div></div>`;
       } else if (tu.step === 'quiz') {
-        panel.innerHTML = `<div class="tu-quiz">${head}<div class="tu-q">${st.question}</div>
-          <div class="tu-choices">${st.choices.map((c, k) => `<button class="opt tu-choice" data-k="${k}">${c}</button>`).join('')}</div>
+        const n = (tu.sel || []).length;
+        const body = st.kind === 'multi' ? `<div class="tu-choices"><span class="tu-hand">👆 돌을 누르면 골라져요. 다시 누르면 빠져요.</span><button class="pill green" id="tuSubmit" ${n ? '' : 'disabled'}>${n ? `돌 ${n}개 골랐어요 ▶` : '돌을 골라요'}</button></div>`
+          : st.kind ? `<div class="tu-choices"><span class="tu-hand">👆 ${st.kind === 'zone' ? '얼음판에서 그곳을 눌러요' : '얼음판에서 돌을 눌러요'}</span></div>`
+          : `<div class="tu-choices">${st.choices.map((c, k) => `<button class="opt tu-choice ${st.teamBtn ? 'team' + k : ''}" data-k="${k}">${c}</button>`).join('')}</div>`;
+        panel.innerHTML = `<div class="tu-quiz">${head}<div class="tu-q">${st.question}</div>${body}
           <button class="tu-link" id="tuRule">규칙 다시 보기</button></div>`;
         panel.querySelectorAll('.tu-choice').forEach(b => b.onclick = () => host.tutorPick(+b.dataset.k));
+        if ($('tuSubmit')) $('tuSubmit').onclick = () => host.tutorSubmit();
         $('tuRule').onclick = () => host.tutorRule();
       } else {   // done: 결과
         const last = tu.i + 1 >= tu.n;
+        const score = tu.ok && st.kind === 'multi' ? `<b class="tu-score">${scoreText(P.scoreEnd(V.stones || []))}</b> ` : '';
         panel.innerHTML = `<div class="tu-quiz ${tu.ok ? 'ok' : 'no'}">${head}
           <div class="tu-res">${tu.ok ? (st.type === 'quiz' ? '⭕ 정답이에요!' : '⭕ 성공!') : (st.type === 'quiz' ? '❌ 아쉬워요' : '❌ 다시 해 볼까요?')}</div>
-          <div class="tu-q">${st.type === 'quiz' && tu.pick >= 0 ? `<span class="tu-picked">내가 고른 답: ${st.choices[tu.pick]}</span>` : ''}${esc(tu.msg)}</div>
+          <div class="tu-q">${st.type === 'quiz' && !st.kind && tu.pick >= 0 ? `<span class="tu-picked">내가 고른 답: ${st.choices[tu.pick]}</span>` : ''}${score}${esc(tu.msg)}</div>
           <div class="tu-choices">${tu.ok ? `<button class="pill green" id="tuNext">${last ? '마치기 ▶' : '다음 ▶'}</button>`
             : `<button class="pill blue" id="tuRetry">다시 하기</button><button class="pill ghost-pill" id="tuSkip">넘어가기</button>`}</div></div>`;
         if ($('tuNext')) $('tuNext').onclick = () => host.tutorNext();
@@ -2474,6 +2614,122 @@ button.p-band:hover { transform: translateX(-8px); }
       tagText(g, '과녁', X(S.tee), Y(S.houseR) + sz * 0.9 > top + H - sz ? top + H - sz * 1.1 : Y(S.houseR) + sz * 0.9, sz, '#0b4a8a', 'rgba(255,255,255,0.75)');
     }
   }
+  // ----- 규칙 배우기: 설명이 말하는 곳을 얼음판에 표시한다 -----
+  function tutorMarks(V) {
+    const tu = V.tutor; if (!tu) return null;
+    const st = TUTOR[tu.i];
+    if (tu.step === 'rule' || tu.step === 'reread') { const pg = (tu.step === 'reread' ? TUTOR[tu.ruleOf] : st).rule[tu.page]; return (pg && pg.hl) || []; }
+    if (tu.step === 'play' || tu.step === 'auto') return st.goalHl || [];
+    if (tu.step === 'quiz') return st.qhl || [];
+    if (tu.step === 'done') return tu.ok ? (st.dhl || st.qhl || []) : (st.qhl || []);
+    return [];
+  }
+  function drawTutorUnder(g, X, Y, sc, V, t) {
+    const hl = tutorMarks(V); if (!hl || !hl.length) return;
+    const top = Y(-S.halfW), H = S.halfW * 2 * sc, pulse = 0.5 + 0.5 * Math.sin(t / 240), sz = Math.max(14, Math.min(20, sc * 0.2));
+    g.save();
+    g.beginPath(); g.rect(X(S.start), top, (S.end - S.start) * sc, H); g.clip();
+    const band = (x0, x1, col, label, lcol) => {
+      g.fillStyle = col; g.fillRect(X(x0), top, (x1 - x0) * sc, H);
+      if (label) tagText(g, label, clamp((X(x0) + X(x1)) / 2, 90, g.canvas.clientWidth - 90), top + H * 0.5, sz, '#fff', lcol);
+    };
+    const line = (x, col) => { g.strokeStyle = col; g.globalAlpha = 0.45 + 0.55 * pulse; g.lineWidth = Math.max(6, sc * 0.16) + pulse * 5; g.beginPath(); g.moveTo(X(x), top); g.lineTo(X(x), top + H); g.stroke(); g.globalAlpha = 1; };
+    const ring = (r, label) => {
+      g.strokeStyle = `rgba(255,214,60,${0.55 + 0.45 * pulse})`; g.lineWidth = 5 + pulse * 5;
+      g.beginPath(); g.arc(X(S.tee), Y(0), r * sc + 3, 0, Math.PI * 2); g.stroke();
+      if (label) tagText(g, label, X(S.tee), Y(-r) - sz * 0.2 < top + sz * 2.6 ? top + sz * 2.6 : Y(-r) - sz * 0.9, sz, '#1a1400', 'rgba(255,214,60,0.96)');
+    };
+    if (hl.includes('short')) band(S.start, S.farHog, `rgba(230,40,60,${0.2 + 0.1 * pulse})`, '✕ 여기 멈추면 빼요', 'rgba(200,30,55,0.95)');
+    if (hl.includes('over')) band(S.back, S.end, `rgba(230,40,60,${0.25 + 0.12 * pulse})`, '✕ 빼요', 'rgba(200,30,55,0.95)');
+    if (hl.includes('keep')) band(S.farHog, S.back, `rgba(40,190,110,${0.16 + 0.08 * pulse})`, null);
+    if (hl.includes('fgz')) {
+      g.beginPath(); g.rect(X(S.farHog), top, (S.tee - S.farHog) * sc, H); g.arc(X(S.tee), Y(0), S.houseR * sc, 0, Math.PI * 2);
+      g.save(); g.clip('evenodd'); g.fillStyle = `rgba(255,150,20,${0.3 + 0.14 * pulse})`; g.fillRect(X(S.farHog), top, (S.tee - S.farHog) * sc, H); g.restore();
+      g.setLineDash([10, 7]); g.lineDashOffset = -t / 60; g.strokeStyle = 'rgba(215,95,0,0.95)'; g.lineWidth = 3.5;
+      g.beginPath(); g.moveTo(X(S.tee), top + 2); g.lineTo(X(S.farHog) + 2, top + 2); g.lineTo(X(S.farHog) + 2, top + H - 2); g.lineTo(X(S.tee), top + H - 2); g.stroke();
+      const a = Math.acos(0); g.beginPath(); g.arc(X(S.tee), Y(0), S.houseR * sc, a, a + Math.PI); g.stroke();
+      g.beginPath(); g.moveTo(X(S.tee), top + 2); g.lineTo(X(S.tee), Y(-S.houseR)); g.moveTo(X(S.tee), Y(S.houseR)); g.lineTo(X(S.tee), top + H - 2); g.stroke();
+      g.setLineDash([]);
+      tagText(g, '🛡 보호 구역', (X(S.farHog) + X(S.tee - S.houseR)) / 2, top + H * 0.2, sz * 1.25, '#fff', 'rgba(205,90,0,0.96)');
+    }
+    if (hl.includes('keep')) tagText(g, '⭕ 여기 멈춘 돌만 남아요', (X(S.farHog) + X(S.tee - S.houseR)) / 2, top + H * 0.82, sz, '#fff', 'rgba(20,140,80,0.95)');
+    if (hl.includes('hog')) line(S.farHog, '#ff2f4f');
+    if (hl.includes('back')) line(S.back, '#ffb020');
+    if (hl.includes('house')) ring(S.houseR, '과녁');
+    if (hl.includes('ring8')) ring(S.ring8, '여기까지!');
+    if (hl.includes('button')) {
+      g.strokeStyle = `rgba(255,214,60,${0.6 + 0.4 * pulse})`; g.lineWidth = 4;
+      g.beginPath(); g.arc(X(S.tee), Y(0), S.button * sc + 6 + pulse * 10, 0, Math.PI * 2); g.stroke();
+    }
+    g.restore();
+  }
+  function drawTutorOver(g, X, Y, sc, V, t, stones) {
+    const tu = V.tutor; if (!tu) return;
+    const st = TUTOR[tu.i], hl = tutorMarks(V) || [], R = S.stoneR * sc, pulse = 0.5 + 0.5 * Math.sin(t / 240), sz = Math.max(13, Math.min(18, sc * 0.18));
+    const live = stones.filter(s => s.inPlay);
+    g.save();
+    // 가운데에서 돌까지의 거리 (가까운 차례 번호)
+    if (hl.includes('dist') || hl.includes('dist1')) {
+      const e = P.scoreEnd(live);
+      e.ranked.forEach((s, k) => {
+        if (hl.includes('dist1') && !hl.includes('dist') && k > 0) return;
+        const win = k < e.points;
+        g.strokeStyle = s.team ? 'rgba(190,140,0,0.95)' : 'rgba(215,30,70,0.95)'; g.lineWidth = win ? 4 : 2.5; g.setLineDash(win ? [] : [6, 5]);
+        g.beginPath(); g.moveTo(X(S.tee), Y(0)); g.lineTo(X(s.x), Y(s.y)); g.stroke(); g.setLineDash([]);
+        if (win) { g.strokeStyle = `rgba(255,214,60,${0.6 + 0.4 * pulse})`; g.lineWidth = 4; g.beginPath(); g.arc(X(s.x), Y(s.y), R * 1.25 + pulse * 3, 0, Math.PI * 2); g.stroke(); }
+        tagText(g, (k + 1) + '번', X(s.x), Y(s.y) - R * 1.9, sz, win ? '#1a1400' : '#fff', win ? 'rgba(255,214,60,0.97)' : 'rgba(40,55,75,0.9)');
+      });
+    }
+    if (hl.includes('outside')) for (const s of live) if (!P.inHouse(s)) {
+      g.strokeStyle = 'rgba(40,50,70,0.95)'; g.lineWidth = 5; const k = R * 1.15;
+      g.beginPath(); g.moveTo(X(s.x) - k, Y(s.y) - k); g.lineTo(X(s.x) + k, Y(s.y) + k); g.moveTo(X(s.x) + k, Y(s.y) - k); g.lineTo(X(s.x) - k, Y(s.y) + k); g.stroke();
+      tagText(g, '과녁 밖', X(s.x), Y(s.y) - R * 2, sz, '#fff', 'rgba(40,55,75,0.9)');
+    }
+    if (hl.includes('guard')) for (const s of live) if (P.inFGZ(s)) {
+      g.strokeStyle = `rgba(215,95,0,${0.7 + 0.3 * pulse})`; g.lineWidth = 4; g.beginPath(); g.arc(X(s.x), Y(s.y), R * 1.3 + pulse * 3, 0, Math.PI * 2); g.stroke();
+      tagText(g, '🛡', X(s.x), Y(s.y) - R * 2, sz * 1.1, '#fff', 'rgba(205,90,0,0.96)');
+    }
+    if (hl.includes('block')) for (const s of live) if (s.team === 1) {
+      g.strokeStyle = `rgba(255,214,60,${0.55 + 0.45 * pulse})`; g.lineWidth = 4; g.beginPath(); g.arc(X(s.x), Y(s.y), R * 1.35 + pulse * 4, 0, Math.PI * 2); g.stroke();
+    }
+    // 돌을 직접 누르는 문제: 누를 수 있는 돌은 테두리가 움직이고, 고른 돌에는 ✓ 가 붙는다
+    if (tu.step === 'quiz' && (st.kind === 'pick' || st.kind === 'multi')) for (const s of live) {
+      if ((tu.sel || []).includes(s.id)) continue;
+      g.strokeStyle = 'rgba(255,255,255,0.95)'; g.lineWidth = 3; g.setLineDash([7, 6]); g.lineDashOffset = -t / 50;
+      g.beginPath(); g.arc(X(s.x), Y(s.y), R * 1.3, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+      g.strokeStyle = 'rgba(20,40,80,0.55)'; g.lineWidth = 1; g.beginPath(); g.arc(X(s.x), Y(s.y), R * 1.3 + 2, 0, Math.PI * 2); g.stroke();
+    }
+    if ((tu.step === 'quiz' || tu.step === 'done') && st.kind && st.kind !== 'zone') for (const s of live) {
+      if (!(tu.sel || []).includes(s.id)) continue;
+      const good = tu.step === 'quiz' || tu.ok, col = good ? '#19b868' : '#e03050';
+      g.strokeStyle = col; g.lineWidth = 5; g.beginPath(); g.arc(X(s.x), Y(s.y), R * 1.3, 0, Math.PI * 2); g.stroke();
+      tagText(g, good ? '✓' : '✕', X(s.x) + R * 1.2, Y(s.y) - R * 1.2, sz * 1.1, '#fff', col);
+    }
+    if (tu.click && tu.step === 'done') {
+      const col = tu.ok ? '#19b868' : '#e03050';
+      g.strokeStyle = col; g.lineWidth = 5; g.beginPath(); g.arc(X(tu.click.x), Y(tu.click.y), 16, 0, Math.PI * 2); g.stroke();
+      tagText(g, tu.ok ? '✓ 여기' : '✕ 여기', X(tu.click.x), Y(tu.click.y) - 32, sz, '#fff', col);
+    }
+    // 지금 몇 번째 돌을 던질 차례인지 (보호 구역 문제)
+    if (st.count && (tu.step === 'quiz' || tu.step === 'done')) {
+      const n = 8, r = sz * 0.95, gap = r * 2.6, bw = (n - 1) * gap + r * 4.4;
+      const mid = Math.max(bw / 2 + 12, Math.min(X(S.farHog) / 2, g.canvas.clientWidth / 2)), y = Y(0) - r * 0.2, x0 = mid - (n - 1) * gap / 2;
+      roundRect(g, mid - bw / 2, y - r * 5.2, bw, r * 8.6, r); g.fillStyle = 'rgba(12,22,48,0.93)'; g.fill();
+      g.strokeStyle = 'rgba(255,214,60,0.8)'; g.lineWidth = 2; g.stroke();
+      g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff';
+      g.font = `${sz * 0.95}px ${FONT}`; g.fillText('이번 판에 던지는 돌', mid, y - r * 3.9);
+      g.fillStyle = '#ffd63c'; g.font = `${sz * 1.35}px ${FONT}`; g.fillText(`지금은 ${st.count}번째`, mid, y - r * 2.2);
+      for (let k = 0; k < n; k++) {
+        const cx = x0 + k * gap, done = k < st.count - 1, cur = k === st.count - 1;
+        g.beginPath(); g.arc(cx, y, cur ? r * (1.05 + 0.15 * pulse) : r, 0, Math.PI * 2);
+        g.fillStyle = cur ? '#ffd63c' : done ? 'rgba(255,255,255,0.78)' : 'rgba(255,255,255,0.16)'; g.fill();
+        g.fillStyle = cur || done ? '#1a1400' : 'rgba(255,255,255,0.65)'; g.font = `${sz * 0.95}px ${FONT}`; g.fillText(k + 1, cx, y + 1);
+      }
+      const lx = x0 + 4.5 * gap; g.strokeStyle = '#ff9a3c'; g.lineWidth = 3; g.beginPath(); g.moveTo(lx, y - r * 1.3); g.lineTo(lx, y + r * 1.3); g.stroke();
+      g.fillStyle = '#ffb060'; g.font = `${sz * 0.8}px ${FONT}`; g.fillText('← 5개까지는 보호', x0 + 2 * gap, y + r * 2.3);
+    }
+    g.restore();
+  }
   function drawStone(g, x, y, r, team, opts) {
     opts = opts || {};
     const im = IMG['s' + team];
@@ -2600,7 +2856,8 @@ button.p-band:hover { transform: translateX(-8px); }
     const sc = view.scale, cx = UI.cam.x, midY = h / 2 + 4;
     const X = x => (x - cx) * sc + w / 2, Y = y => y * sc + midY;
     blitSheet(ctx, X, Y, sc, d, false);
-    const R = S.stoneR * sc; view.stoneR = R;
+    const R = S.stoneR * sc; view.stoneR = R; view.cx = cx; view.midY = midY; view.w = w;
+    if (V.tutor) drawTutorUnder(ctx, X, Y, sc, V, t);
 
     // 지나간 길 (흔적)
     if (V.phase === 'moving') {
@@ -2647,6 +2904,8 @@ button.p-band:hover { transform: translateX(-8px); }
       if (V.phase === 'aim' && s.x < S.nearHog + 0.5) continue;
       drawStone(ctx, X(s.x), Y(s.y), R, s.team, { angle: s.id * 0.9 + s.x * 0.35 + s.y * 0.2, star: scoring.includes(s.id), glow: s.id === V.thrownId && V.phase === 'moving' });
     }
+    if (V.tutor) drawTutorOver(ctx, X, Y, sc, V, t, stones);
+    if (V.phase === 'tutor') cv.style.cursor = V.tutor && V.tutor.step === 'quiz' && TUTOR[V.tutor.i].kind ? 'pointer' : 'default';
     // 다른 사람들의 빗자루 (돌 앞, 닦는 쪽에)
     if (V.phase === 'moving' && lead && lead.inPlay) {
       UI.sweeps.filter(s => s[0] !== me.id).slice(0, 4).forEach(([id, v, sd], i) => {
@@ -2708,6 +2967,9 @@ button.p-band:hover { transform: translateX(-8px); }
           try { cv.setPointerCapture(e.pointerId); } catch (x) { }
         }
         return;
+      }
+      if (V.phase === 'tutor' && V.tutor && V.tutor.step === 'quiz' && TUTOR[V.tutor.i].kind && host) {
+        const c = pos(e); host.tutorTap((c.x - view.w / 2) / view.scale + view.cx, (c.y - view.midY) / view.scale); return;
       }
       if (V.phase === 'moving') {
         try { cv.setPointerCapture(e.pointerId); } catch (x) { }
@@ -2779,6 +3041,7 @@ button.p-band:hover { transform: translateX(-8px); }
   //  - 경기 방은 판이 끝날 때마다 점수를, 경기가 끝나면 결과를 본부에 알린다.
   // =====================================================================
   const TOUR_SIZES = [2, 16];
+  const SOLO_MAX = 40;          // 개인전에 참가할 수 있는 친구 수
   const BYE = -2, DRAW = -3;   // DRAW: 리그전 무승부 (승자 없음)   // 빈 자리(부전승)
   const FORMATS = [
     ['single', '토너먼트', '지면 바로 떨어져요'],
@@ -2786,10 +3049,11 @@ button.p-band:hover { transform: translateX(-8px); }
     ['league', '리그전', '모든 팀과 한 번씩 겨뤄서 많이 이긴 팀이 우승'],
     ['leagueKO', '리그전 → 토너먼트', '조별 리그전을 하고, 잘한 팀만 토너먼트로'],
   ];
-  const roundName = (r, R) => { const left = R - r; return left === 1 ? '결승' : left === 2 ? '준결승' : left === 3 ? '8강' : '16강'; };
+  const roundName = (r, R) => { const left = R - r; return left === 1 ? '결승' : left === 2 ? '준결승' : `${1 << left}강`; };
   function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
   const mkTeams = n => [...Array(n).keys()].map(i => ({ name: `${i + 1}모둠` }));
-  const GROUP_NAMES = ['A조', 'B조', 'C조', 'D조'];
+  const GROUP_NAMES = ['A조', 'B조', 'C조', 'D조', 'E조', 'F조', 'G조', 'H조'];
+  const unit = s => s && s.solo ? '명' : '팀';
   // 시드 순서: 1번 시드와 꼴찌 시드가 만나도록 (빈 자리는 높은 시드가 부전승)
   function seedOrder(P) { let o = [1]; while (o.length < P) { const n = o.length * 2; o = o.flatMap(x => [x, n + 1 - x]); } return o; }
   const pow2 = n => { let P = 2; while (P < n) P *= 2; return P; };
@@ -2826,9 +3090,9 @@ button.p-band:hover { transform: translateX(-8px); }
   }
   // 리그전→토너먼트 설정이 가능한지
   function koOptions(N) {
-    const groups = [1, 2, 4].filter(G => N >= G * 2);
+    const groups = [1, 2, 4, 8].filter(G => N >= G * 2);
     // 조가 여럿이면 조마다 1팀 이상은 떨어지도록 '조 인원 − 1'팀까지 올라갈 수 있다 (2개 조 × 4팀 = 8강처럼)
-    return { groups, adv: G => { const minSize = Math.floor(N / G); return G === 1 ? [2, 4, 8].filter(q => q <= N) : [1, 2, 3, 4].filter(q => q === 1 || q <= minSize - 1); } };
+    return { groups, adv: G => { const minSize = Math.floor(N / G); return G === 1 ? [2, 4, 8, 16].filter(q => q <= N) : [1, 2, 3, 4].filter(q => q === 1 || q <= minSize - 1); } };
   }
 
   const TOUR_SAVE_KEY = 'curlTourSave';
@@ -2848,7 +3112,7 @@ button.p-band:hover { transform: translateX(-8px); }
     const T = cleanTourSave(d); if (!T) return null;
     const done = T.matches.filter(m => m.status === 'done' && !m.hidden).length;
     const t = new Date(d.savedAt || Date.now());
-    return `${(FORMATS.find(f => f[0] === T.settings.format) || ['', ''])[1]} · ${T.teams.length}팀 · 끝난 경기 ${done}개 · ${t.getMonth() + 1}월 ${t.getDate()}일 ${t.getHours()}시 ${String(t.getMinutes()).padStart(2, '0')}분 저장`;
+    return `${T.settings.solo ? '개인전 · ' : ''}${(FORMATS.find(f => f[0] === T.settings.format) || ['', ''])[1]} · ${T.teams.length}${unit(T.settings)} · 끝난 경기 ${done}개 · ${t.getMonth() + 1}월 ${t.getDate()}일 ${t.getHours()}시 ${String(t.getMinutes()).padStart(2, '0')}분 저장`;
   }
 
   class TourHQ {
@@ -2859,7 +3123,17 @@ button.p-band:hover { transform: translateX(-8px); }
       net.on('message', (cid, m) => this.onMsg(cid, m));
       setInterval(() => this.beat(), 2000);
     }
-    push() { this.net.broadcast({ t: 'tstate', T: this.T }); Tour.onState(this.T); this.autoSave(); }
+    push() { this.syncSolo(); this.net.broadcast({ t: 'tstate', T: this.T }); Tour.onState(this.T); this.autoSave(); }
+    // 개인전: 들어온 친구 한 명이 한 팀이 된다 (팀 이름 = 친구 이름). 대진표를 만든 뒤에는 이름만 맞춘다
+    syncSolo() {
+      const T = this.T; if (!T.settings.solo) return;
+      if (T.phase === 'setup') {
+        const ids = Object.keys(T.members).slice(0, SOLO_MAX);
+        T.teams = ids.map(k => ({ name: T.members[k].name }));
+        for (const k in T.members) T.members[k].team = ids.indexOf(k);
+        this.fixSettings();
+      } else for (const k in T.members) { const m = T.members[k]; if (m.team >= 0 && T.teams[m.team]) T.teams[m.team].name = m.name; }
+    }
     // ----- 기록 저장 (이 크롬북에 저절로 저장 + 파일로 내려받기) -----
     saveData() { return { kind: 'curling-tour-save', v: 1, savedAt: Date.now(), T: this.T }; }
     autoSave() { try { if (this.T.phase !== 'setup') localStorage.setItem(TOUR_SAVE_KEY, JSON.stringify(this.saveData())); else localStorage.removeItem(TOUR_SAVE_KEY); } catch (e) { } }
@@ -2970,7 +3244,7 @@ button.p-band:hover { transform: translateX(-8px); }
         case 'pong': break;
         case 'pick': {
           const team = m.team | 0, mb = T.members[id];
-          if (team < -1 || team >= T.teams.length || !mb) break;
+          if (team < -1 || team >= T.teams.length || !mb || T.settings.solo) break;
           if (T.phase !== 'setup' && T.teamLock && mb.team >= 0) { this.toast('경기가 시작돼서 이제 팀을 옮길 수 없어요. 옮겨야 하면 선생님께 말해 주세요.', id); break; }
           if (this.teamOfMatch(id)) { this.toast('우리 팀 경기가 진행 중이라 지금은 팀을 바꿀 수 없어요.', id); break; }
           if (team >= 0 && Object.values(T.members).filter(x => x.team === team).length >= MAX_PER_TEAM) { this.toast('그 팀은 벌써 4명이에요.', id); break; }
@@ -2978,7 +3252,7 @@ button.p-band:hover { transform: translateX(-8px); }
         }
         case 'rename': {
           const mb = T.members[id];
-          if (!mb || mb.team < 0) break;
+          if (!mb || mb.team < 0 || T.settings.solo) break;
           if (this.busyTeam(mb.team)) { this.toast('경기 중에는 팀 이름을 바꿀 수 없어요. 경기가 끝나고 바꿔 주세요.', id); break; }
           this.rename(mb.team, m.name); break;
         }
@@ -3008,7 +3282,7 @@ button.p-band:hover { transform: translateX(-8px); }
 
     // ----- 준비 -----
     setCount(n) {
-      const T = this.T; if (T.phase !== 'setup') return;
+      const T = this.T; if (T.phase !== 'setup' || T.settings.solo) return;
       n = clamp(n, TOUR_SIZES[0], TOUR_SIZES[1]);
       while (T.teams.length < n) T.teams.push({ name: `${T.teams.length + 1}모둠` });
       T.teams.length = n;
@@ -3016,7 +3290,10 @@ button.p-band:hover { transform: translateX(-8px); }
       this.fixSettings(); this.push();
     }
     rename(i, name) { const T = this.T; name = String(name || '').trim().slice(0, 8); if (!name || !T.teams[i]) return; T.teams[i].name = name; this.push(); }
-    setSettings(s) { const T = this.T; if (T.phase !== 'setup') { if (s.ends) T.settings.ends = s.ends; if (s.timer !== undefined) T.settings.timer = s.timer; if (s.auto !== undefined) T.settings.auto = !!s.auto; if (s.place !== undefined && T.settings.format === 'leagueKO') this.setPlace(!!s.place); this.push(); return; } Object.assign(T.settings, s); this.fixSettings(); this.push(); }
+    setSettings(s) { const T = this.T; if (T.phase !== 'setup') { if (s.ends) T.settings.ends = s.ends; if (s.timer !== undefined) T.settings.timer = s.timer; if (s.auto !== undefined) T.settings.auto = !!s.auto; if (s.place !== undefined && T.settings.format === 'leagueKO') this.setPlace(!!s.place); this.push(); return; }
+      const was = !!T.settings.solo; Object.assign(T.settings, s);
+      if (was && !T.settings.solo) { T.teams = mkTeams(4); for (const k in T.members) T.members[k].team = -1; }   // 팀전으로 돌아오면 팀을 새로 고른다
+      this.fixSettings(); this.push(); }
     // 리그전 → 토너먼트: 토너먼트 경기를 하나도 시작하지 않았으면 순위 결정전을 켜고 끌 수 있다 (대진표를 다시 짠다)
     koUntouched() { return this.T.matches.filter(m => !m.league).every(m => ['wait', 'ready', 'bye'].includes(m.status)); }
     setPlace(on) {
@@ -3059,7 +3336,7 @@ button.p-band:hover { transform: translateX(-8px); }
           ms.push(m); all.push(m);
         }
         sec.rounds.push(ms.map(m => m.id));
-        sec.rnames.push(n === 2 ? (b === 1 ? '결승' : `${b}·${b + 1}위전`) : n === 4 ? (b === 1 ? '준결승' : '첫 경기') : n === 8 ? (b === 1 ? '8강' : '첫 경기') : b === 1 ? '16강' : '첫 경기');
+        sec.rnames.push(n === 2 ? (b === 1 ? '결승' : `${b}·${b + 1}위전`) : b !== 1 ? '첫 경기' : n === 4 ? '준결승' : `${n}강`);
         if (n > 2) { rec(ms.map(m => ({ m, k: 'next' })), b, sec); rec(ms.map(m => ({ m, k: 'lnext' })), b + n / 2, null); }
       };
       rec(ord.map(sd => ({ team: sd <= seeds.length ? seeds[sd - 1] : BYE })), base, null);
@@ -3079,6 +3356,7 @@ button.p-band:hover { transform: translateX(-8px); }
     }
     build() {
       const T = this.T, N = T.teams.length, s = T.settings;
+      if (N < 2) return UI.toast(s.solo ? '친구가 2명은 들어와야 대진표를 만들 수 있어요.' : '팀이 2개는 있어야 해요.');
       T.ranking = null; T.soloRank = null;
       this.fixSettings();
       T.matches = []; T.sections = []; T.champion = -1; T.groups = null; T.koBuilt = false;
@@ -3190,7 +3468,7 @@ button.p-band:hover { transform: translateX(-8px); }
       for (let q = 0; q < Q; q++) for (let g = 0; g < G; g++) if (tables[g][q]) seeds.push(tables[g][q].t);
       T.koBuilt = true;
       if (T.settings.place) {       // 순위 결정전: 올라간 팀끼리, 떨어진 팀끼리 따로 겨뤄서 모든 순위를 정한다
-        const rest = []; for (let q = Q; q < 16; q++) for (let g = 0; g < G; g++) if (tables[g][q]) rest.push(tables[g][q].t);
+        const rest = []; for (let q = Q; q < 64; q++) for (let g = 0; g < G; g++) if (tables[g][q]) rest.push(tables[g][q].t);
         const up = this.placement('P', seeds, 1, '토너먼트 (리그전에서 올라온 팀)'); this.addPlacement(up);
         T.soloRank = [];
         let lowFills = [];
@@ -3203,7 +3481,7 @@ button.p-band:hover { transform: translateX(-8px); }
         this.addSection(b.sec, b.rounds.flat());
         for (const [id, slot, team] of b.fills) this.fill(id, slot, team);
       }
-      this.toast(`🧩 리그전 끝! ${seeds.map(t => this.tname(t)).join(', ')} 팀이 토너먼트에 올라갔어요!`);
+      this.toast(`🧩 리그전 끝! ${seeds.map(t => this.tname(t)).join(', ')}${T.settings.solo ? '' : ' 팀'}이(가) 토너먼트에 올라갔어요!`);
     }
     backToSetup() { const T = this.T; if (T.matches.some(m => m.status === 'playing' || m.status === 'opening')) return UI.toast('진행 중인 경기가 있어요.'); T.phase = 'setup'; T.matches = []; T.sections = []; T.champion = -1; T.groups = null; T.koBuilt = false; T.ranking = null; T.soloRank = null; this.push(); }
 
@@ -3433,7 +3711,13 @@ button.p-band:hover { transform: translateX(-8px); }
       const chip = ([id, m]) => `<span class="mchip ${m.connected ? '' : 'off'} ${id === me.id ? 'me' : ''} ${teacher && id !== me.id ? 'kickable' : ''}" ${teacher && id !== me.id ? `data-act="tkick" data-id="${esc(id)}" title="눌러서 내보내기"` : ''}>${esc(m.name)}</span>`;
       const fmt = FORMATS.find(f => f[0] === s.format);
       const lockT = T.phase !== 'setup' && !!T.teamLock;
+      const solo = !!s.solo, U = unit(s), modeTag = solo ? '개인전 · ' : '';
       const teamGrid = () => {
+        if (solo) {
+          const inP = Object.entries(T.members).filter(([, m]) => m.team >= 0), outP = Object.entries(T.members).filter(([, m]) => m.team < 0);
+          return `<div class="solo-list"><div class="solo-head">참가하는 친구 <b>${inP.length}명</b>${teacher ? '<span class="tiny">이름을 누르면 내보낼 수 있어요</span>' : ''}</div><div class="solo-chips">${inP.map(chip).join('') || '<span class="tiny">아직 아무도 없어요</span>'}</div></div>`
+            + (outP.length ? `<div class="tnone">구경하는 친구 (${T.phase === 'setup' ? `${SOLO_MAX}명까지만 참가할 수 있어요` : '대진표를 만든 뒤에 들어왔어요'}): ${outP.map(chip).join('')}</div>` : '');
+        }
         let h = `<div class="tgrid">${T.teams.map((tm, i) => {
           const ms = members(i);
           return `<div class="tcard ${i === myT ? 'mine' : ''}"><div class="tc-head"><b>${esc(tm.name)}</b>${teacher || i === myT ? `<button class="mini" data-act="rename" data-i="${i}" title="팀 이름 바꾸기">이름</button>` : ''}<span class="tc-cnt">${ms.length}/${MAX_PER_TEAM}</span></div>
@@ -3450,18 +3734,20 @@ button.p-band:hover { transform: translateX(-8px); }
         const cnt = tourMatchCount(N, s);
         top = teacher
           ? `<div class="tt-title">대회 준비</div>
-             <p class="tt-sub">친구들은 첫 화면의 <b>토너먼트</b>에서 번호 <b>${T.code}</b>를 넣고 들어와서 자기 팀을 골라요. 팀 이름은 그 팀 친구들도 로 바꿀 수 있어요.</p>
-             <div class="fmt-grid">${FORMATS.map(([k, name, desc]) => `<button class="fmt ${s.format === k ? 'sel' : ''}" data-act="format" data-v="${k}"><b>${name}</b><small>${desc}</small></button>`).join('')}</div>
+             <p class="tt-sub">${solo ? `친구들은 첫 화면의 <b>토너먼트</b>에서 번호 <b>${T.code}</b>를 넣고 들어오기만 하면 돼요. 팀을 고르지 않고 <b>자기 이름</b>으로 경기해요.` : `친구들은 첫 화면의 <b>토너먼트</b>에서 번호 <b>${T.code}</b>를 넣고 들어와서 자기 팀을 골라요. 팀 이름은 그 팀 친구들도 바꿀 수 있어요.`}</p>
+             <div class="mode-grid"><button class="mode ${solo ? '' : 'sel'}" data-act="solo" data-v="0"><b>팀전</b><small>모둠끼리 겨뤄요 · 한 팀에 4명까지</small></button><button class="mode ${solo ? 'sel' : ''}" data-act="solo" data-v="1"><b>개인전</b><small>한 명씩 겨뤄요 · ${SOLO_MAX}명까지</small></button></div>
+             <div class="pick-now">지금 고른 것: <b>${solo ? '개인전' : '팀전'} (${fmt[1]})</b></div>
+             <div class="fmt-grid">${FORMATS.map(([k, name, desc]) => `<button class="fmt ${s.format === k ? 'sel' : ''}" data-act="format" data-v="${k}"><b>${name}</b><small>${solo ? desc.replace(/팀/g, '친구') : desc}</small></button>`).join('')}</div>
              <div class="tset">
-               <div class="tset-item"><span>팀 수</span><button class="opt sm" data-act="cnt" data-d="-1">−</button><b class="tnum">${N}</b><button class="opt sm" data-act="cnt" data-d="1">+</button></div>
-               ${s.format === 'single' || s.format === 'leagueKO' ? `<div class="tset-item"><span>순위 결정전</span><button class="opt sm ${s.place ? '' : 'sel'}" data-act="place" data-v="0">안 해요</button><button class="opt sm ${s.place ? 'sel' : ''}" data-act="place" data-v="1" title="떨어진 팀끼리도 겨뤄서 1등부터 끝까지 순위를 정해요">해요 (모든 팀 순위)</button></div>` : ''}
+               ${solo ? `<div class="tset-item"><span>참가하는 친구</span><b class="tnum">${N}</b><span>명 (들어오면 저절로 늘어요)</span></div>` : `<div class="tset-item"><span>팀 수</span><button class="opt sm" data-act="cnt" data-d="-1">−</button><b class="tnum">${N}</b><button class="opt sm" data-act="cnt" data-d="1">+</button></div>`}
+               ${s.format === 'single' || s.format === 'leagueKO' ? `<div class="tset-item"><span>순위 결정전</span><button class="opt sm ${s.place ? '' : 'sel'}" data-act="place" data-v="0">안 해요</button><button class="opt sm ${s.place ? 'sel' : ''}" data-act="place" data-v="1" title="떨어진 ${U}끼리도 겨뤄서 1등부터 끝까지 순위를 정해요">해요 (모든 ${solo ? '친구' : '팀'} 순위)</button></div>` : ''}
                ${s.format === 'leagueKO' ? `<div class="tset-item"><span>조</span>${ko.groups.map(G => `<button class="opt sm ${s.groups === G ? 'sel' : ''}" data-act="groups" data-v="${G}">${G === 1 ? '한 조' : G + '개 조'}</button>`).join('')}</div>
-               <div class="tset-item"><span>${s.groups === 1 ? '토너먼트에 올라가는 팀' : '조마다 올라가는 팀'}</span>${ko.adv(s.groups).map(q => `<button class="opt sm ${s.adv === q ? 'sel' : ''}" data-act="adv" data-v="${q}">${q}팀</button>`).join('')}</div>` : ''}
+               <div class="tset-item"><span>${s.groups === 1 ? `토너먼트에 올라가는 ${solo ? '친구' : '팀'}` : `조마다 올라가는 ${solo ? '친구' : '팀'}`}</span>${ko.adv(s.groups).map(q => `<button class="opt sm ${s.adv === q ? 'sel' : ''}" data-act="adv" data-v="${q}">${q}${U}</button>`).join('')}</div>` : ''}
                <div class="tset-item"><span>한 경기 몇 판</span>${[1, 2, 3, 4].map(n => `<button class="opt sm ${s.ends === n ? 'sel' : ''}" data-act="ends" data-v="${n}">${n}판</button>`).join('')}</div>
                <div class="tset-item"><span>생각 시간</span>${TIMER_OPTS.map(([v, l]) => `<button class="opt sm ${s.timer === v ? 'sel' : ''}" data-act="timer" data-v="${v}">${l}</button>`).join('')}</div>
              </div>
-             <div class="tt-row"><button class="pill green big tbig" data-act="build">대진표 만들기 ▶︎</button><span class="tcount">모두 <b>${cnt}경기</b>${s.format === 'double' ? ' (결승 2차전을 하면 +1)' : ''}${s.format === 'league' || s.format === 'leagueKO' ? ' · 쉬는 팀끼리 동시에 해요' : ''}</span></div>`
-          : `<div class="tt-title">대회 준비 중 <span class="tt-live">${fmt[1]}</span></div><p class="tt-sub">${myT >= 0 ? `나는 <b>${esc(T.teams[myT].name)}</b>! 선생님이 대진표를 만들 때까지 기다려요.` : '아래에서 <b>우리 팀</b>을 골라 주세요!'}</p>`;
+             <div class="tt-row"><button class="pill green big tbig" data-act="build">대진표 만들기 ▶︎</button><span class="tcount">모두 <b>${cnt}경기</b>${s.format === 'double' ? ' (결승 2차전을 하면 +1)' : ''}${s.format === 'league' || s.format === 'leagueKO' ? ` · 쉬는 ${solo ? '친구' : '팀'}끼리 동시에 해요` : ''}</span></div>${s.format === 'league' && cnt > 60 ? `<p class="tt-warn">리그전은 모두가 한 번씩 만나서 경기가 아주 많아요. (한 사람이 ${N - 1}경기) <b>「리그전 → 토너먼트」</b>에서 조를 나누면 훨씬 줄어요.</p>` : ''}`
+          : `<div class="tt-title">대회 준비 중 <span class="tt-live">${modeTag}${fmt[1]}</span></div><p class="tt-sub">${solo ? (myT >= 0 ? '<b>개인전</b>이에요! 팀을 고르지 않아도 돼요. 선생님이 대진표를 만들 때까지 기다려요.' : '참가할 수 있는 자리가 다 찼어요. 구경할 수 있어요.') : myT >= 0 ? `나는 <b>${esc(T.teams[myT].name)}</b>! 선생님이 대진표를 만들 때까지 기다려요.` : '아래에서 <b>우리 팀</b>을 골라 주세요!'}</p>`;
         body = teamGrid();
       } else {
         const all = T.matches;
@@ -3469,33 +3755,33 @@ button.p-band:hover { transform: translateX(-8px); }
         const myNow = all.find(m => mine(m) && (m.status === 'playing' || m.status === 'opening'));
         const myNext = all.find(m => mine(m) && m.status === 'ready');
         const nPlay = all.filter(m => m.status === 'playing').length, nLeft = all.filter(m => !m.hidden && ['ready', 'wait', 'opening', 'playing'].includes(m.status)).length;
-        if (T.phase === 'done') top = `<div class="champ">우승 <b>${esc(this.tname(T.champion))}</b>! <span>${members(T.champion).map(([, m]) => esc(m.name)).join(' · ')}</span></div>`
+        if (T.phase === 'done') top = `<div class="champ">우승 <b>${esc(this.tname(T.champion))}</b>! ${solo ? '' : `<span>${members(T.champion).map(([, m]) => esc(m.name)).join(' · ')}</span>`}</div>`
           + (T.ranking && T.ranking.length > 1 ? `<div class="rank-list"><b>최종 순위</b>${T.ranking.map((t, i) => `<span class="rk ${t === myT ? 'mine' : ''}"><i>${i + 1}위</i>${esc(this.tname(t))}</span>`).join('')}</div>` : '');
-        else if (teacher) top = `<div class="tt-title">${fmt[1]} <span class="tt-live">${nPlay}경기 진행 중 · 남은 경기 ${nLeft}</span></div>
+        else if (teacher) top = `<div class="tt-title">${modeTag}${fmt[1]} <span class="tt-live">${nPlay}경기 진행 중 · 남은 경기 ${nLeft}</span></div>
             <div class="tt-row"><button class="pill green tc-btn" data-act="startAll" ${all.some(m => m.status === 'ready') ? '' : 'disabled'}>▶ 시작할 수 있는 경기 모두 시작</button>
             <button class="pill ${s.auto ? 'blue' : 'ghost-pill'} tc-btn" data-act="auto" title="두 팀이 모두 쉬고 있는 경기는 저절로 시작해요">되는 경기 바로 시작: ${s.auto ? '켜짐' : '꺼짐'}</button>
             ${s.format === 'leagueKO' && (!T.koBuilt || all.filter(m => !m.league).every(m => ['wait', 'ready', 'bye'].includes(m.status))) ? `<button class="pill ${s.place ? 'blue' : 'ghost-pill'} tc-btn" data-act="place" data-v="${s.place ? 0 : 1}" title="토너먼트 경기를 시작하기 전까지 바꿀 수 있어요. 떨어진 팀끼리도 겨뤄서 모든 팀의 순위를 정해요">순위 결정전: ${s.place ? '해요' : '안 해요'}</button>` : ''}
-            <button class="pill ${T.teamLock ? 'ghost-pill' : 'blue'} tc-btn" data-act="teamLock" title="경기를 시작하면 저절로 잠겨요">팀 옮기기: ${T.teamLock ? '잠김' : '열림'}</button>
+            ${solo ? '' : `<button class="pill ${T.teamLock ? 'ghost-pill' : 'blue'} tc-btn" data-act="teamLock" title="경기를 시작하면 저절로 잠겨요">팀 옮기기: ${T.teamLock ? '잠김' : '열림'}</button>`}
             <button class="pill ghost-pill tc-btn" data-act="save">기록 파일로 저장</button>
             <button class="pill ghost-pill tc-btn" data-act="setup">처음부터 다시 짜기</button></div>
             <div class="tset run"><div class="tset-item"><span>한 경기 몇 판</span>${[1, 2, 3, 4].map(n => `<button class="opt sm ${s.ends === n ? 'sel' : ''}" data-act="ends" data-v="${n}">${n}판</button>`).join('')}</div>
             <div class="tset-item"><span>생각 시간</span>${TIMER_OPTS.map(([v, l]) => `<button class="opt sm ${s.timer === v ? 'sel' : ''}" data-act="timer" data-v="${v}">${l}</button>`).join('')}</div></div>
-            <p class="tt-sub">경기마다 그 팀 친구 크롬북이 경기 방이 돼요. 결과는 저절로 올라와요. <b>팀 이름</b>을 누르면 승자를 직접 정할 수 있어요.</p>`;
+            <p class="tt-sub">경기마다 ${solo ? '경기하는' : '그 팀'} 친구 크롬북이 경기 방이 돼요. 결과는 저절로 올라와요. <b>${solo ? '이름' : '팀 이름'}</b>을 누르면 승자를 직접 정할 수 있어요.</p>`;
         else {
           const out = s.format !== 'league' && !myNow && !myNext && T.phase !== 'done' && !all.some(m => mine(m) && m.status === 'wait');
           const last = all.filter(m => mine(m) && m.status === 'done' && m.score).pop();
           const lastTxt = last ? `<p class="tt-last">지난 경기: <b>${esc(this.tname(last.a))}</b> <span class="big">${last.score[0]} : ${last.score[1]}</span> <b>${esc(this.tname(last.b))}</b> → ${last.draw ? '<span class="w">비겼어요</span>' : last.winner === myT ? '<span class="w">이겼어요! </span>' : '<span class="l">아쉽게 졌어요</span>'}</p>` : '';
-          top = `<div class="tt-title">${fmt[1]}</div>${lastTxt}<p class="tt-sub">${myT < 0 ? '아직 팀이 없어요. 아래에서 <b>우리 팀</b>을 골라 주세요. (구경만 하려면 진행 중인 경기를 <b>보러 갈</b> 수 있어요)'
-            : myNow ? `<b>${esc(T.teams[myT].name)}</b> 경기가 진행 중이에요!`
+          top = `<div class="tt-title">${modeTag}${fmt[1]}</div>${lastTxt}<p class="tt-sub">${myT < 0 && solo ? '대진표를 만든 뒤에 들어와서 이번 대회는 구경만 할 수 있어요. 진행 중인 경기를 <b>보러 갈</b> 수 있어요.' : myT < 0 ? '아직 팀이 없어요. 아래에서 <b>우리 팀</b>을 골라 주세요. (구경만 하려면 진행 중인 경기를 <b>보러 갈</b> 수 있어요)'
+            : myNow ? `<b>${esc(T.teams[myT].name)}</b> 경기가 진행 중이에요!`.replace('</b> 경기', solo ? '</b>의 경기' : '</b> 경기')
             : myNext ? `다음은 <b>${esc(T.teams[myT].name)}</b> 대 <b>${esc(this.tname(myNext.a === myT ? myNext.b : myNext.a))}</b>! 선생님이 시작하면 저절로 경기 화면으로 가요.`
             : out ? `<b>${esc(T.teams[myT].name)}</b>는 여기까지! 다른 경기를 응원하거나 보러 가요.` : `<b>${esc(T.teams[myT].name)}</b>의 다음 경기를 기다리고 있어요.`}</p>
             <div class="tt-row">${myNow && myNow.status === 'playing' && !this.inMatch ? `<button class="pill green tc-btn" data-act="watch" data-m="${myNow.id}">우리 경기로 가기 ▶︎</button>` : ''}
-            ${myT >= 0 && T.phase !== 'done' ? `<button class="pill ghost-pill tc-btn" data-act="rename" data-i="${myT}">우리 팀 이름 바꾸기</button>` : ''}</div>`;
+            ${myT >= 0 && T.phase !== 'done' && !solo ? `<button class="pill ghost-pill tc-btn" data-act="rename" data-i="${myT}">우리 팀 이름 바꾸기</button>` : ''}</div>`;
         }
-        body = T.sections.map(sec => `<div class="tsec"><div class="tsec-title">${sec.title}</div>${sec.kind === 'league' ? this.leagueView(sec, teacher, myT) : this.bracketView(sec, teacher, myT)}</div>`).join('');
+        body = T.sections.map(sec => `<div class="tsec"><div class="tsec-title">${solo ? String(sec.title).replace(/팀/g, '친구') : sec.title}</div>${sec.kind === 'league' ? this.leagueView(sec, teacher, myT) : this.bracketView(sec, teacher, myT)}</div>`).join('');
         // 대진표가 나온 뒤에도 팀을 고르거나 옮길 수 있다 (팀이 없는 학생에게는 맨 위에 보여 준다)
-        const teamSec = `<div class="tsec"><div class="tsec-title">${!teacher && myT < 0 ? '먼저 우리 팀을 골라 주세요' : (lockT ? '팀과 팀원 (경기가 시작돼서 이제 옮길 수 없어요)' : T.phase === 'running' ? '팀과 팀원 (경기 시작 전까지 옮길 수 있어요)' : '팀과 팀원')}</div>${teamGrid()}</div>`;
-        body = !teacher && myT < 0 && T.phase !== 'done' ? teamSec + body : body + teamSec;
+        const teamSec = `<div class="tsec"><div class="tsec-title">${solo ? '참가한 친구' : !teacher && myT < 0 ? '먼저 우리 팀을 골라 주세요' : (lockT ? '팀과 팀원 (경기가 시작돼서 이제 옮길 수 없어요)' : T.phase === 'running' ? '팀과 팀원 (경기 시작 전까지 옮길 수 있어요)' : '팀과 팀원')}</div>${teamGrid()}</div>`;
+        body = !teacher && myT < 0 && T.phase !== 'done' && !solo ? teamSec + body : body + teamSec;
       }
       $('tourTop').innerHTML = top;
       $('tourBody').innerHTML = body;
@@ -3519,8 +3805,8 @@ button.p-band:hover { transform: translateX(-8px); }
       rows.sort((a, b) => pts(b) - pts(a) || h2h(a, b) || (b.pf - b.pa) - (a.pf - a.pa) || b.pf - a.pf || a.t - b.t);
       const adv = T.settings.format === 'leagueKO' ? T.settings.adv : (T.settings.format === 'league' ? 1 : 0);
       const done = lm.every(m => m.status === 'done');
-      const table = `<table class="ltable"><tr><th>순위</th><th class="l">팀</th><th>승점</th><th>이김</th><th>비김</th><th>짐</th><th>득점</th><th>실점</th><th>득실</th></tr>${rows.map((r, i) => `<tr class="${r.t === myT ? 'mine' : ''} ${i < adv ? 'up' : ''}"><td>${i + 1}</td><td class="l">${esc(this.tname(r.t))}${i < adv && done ? (T.settings.format === 'league' ? ' ' : ' ⬆') : ''}</td><td><b>${r.w * 3 + r.d}</b></td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.pf}</td><td>${r.pa}</td><td>${r.pf - r.pa > 0 ? '+' : ''}${r.pf - r.pa}</td></tr>`).join('')}</table>
-        <p class="tiny">순위: 승점(이기면 3점 · 비기면 1점) → 두 팀끼리 경기 결과 → 득실(넣은 점수 − 잃은 점수) → 넣은 점수${adv && T.settings.format === 'leagueKO' ? ` · 위의 <b>${adv}팀</b>이 토너먼트로 올라가요` : ''}</p>`;
+      const table = `<table class="ltable"><tr><th>순위</th><th class="l">${T.settings.solo ? '이름' : '팀'}</th><th>승점</th><th>이김</th><th>비김</th><th>짐</th><th>득점</th><th>실점</th><th>득실</th></tr>${rows.map((r, i) => `<tr class="${r.t === myT ? 'mine' : ''} ${i < adv ? 'up' : ''}"><td>${i + 1}</td><td class="l">${esc(this.tname(r.t))}${i < adv && done ? (T.settings.format === 'league' ? ' ' : ' ⬆') : ''}</td><td><b>${r.w * 3 + r.d}</b></td><td>${r.w}</td><td>${r.d}</td><td>${r.l}</td><td>${r.pf}</td><td>${r.pa}</td><td>${r.pf - r.pa > 0 ? '+' : ''}${r.pf - r.pa}</td></tr>`).join('')}</table>
+        <p class="tiny">순위: 승점(이기면 3점 · 비기면 1점) → ${T.settings.solo ? '둘' : '두 팀'}끼리 경기 결과 → 득실(넣은 점수 − 잃은 점수) → 넣은 점수${adv && T.settings.format === 'leagueKO' ? ` · 위의 <b>${adv}${unit(T.settings)}</b>이 토너먼트로 올라가요` : ''}</p>`;
       const rounds = sec.rounds.map((ids, r) => `<div class="lround"><div class="r-name sm">${r + 1}라운드</div><div class="lr-list">${ids.map(id => this.matchBox(this.byId(id), teacher, myT)).join('')}</div></div>`).join('');
       return `<div class="league"><div class="ltable-wrap">${table}</div><div class="lrounds">${rounds}</div></div>`;
     },
@@ -3561,16 +3847,19 @@ button.p-band:hover { transform: translateX(-8px); }
       }
       if (!hq) return;
       if (a === 'tkick') { const mb = T.members[b.dataset.id]; if (mb && confirm(`「${mb.name}」 친구를 내보낼까요?
-이름을 바르게 쓰고 다시 들어오면 팀을 새로 고를 수 있어요.`)) hq.kick(b.dataset.id); return; }
+이름을 바르게 쓰고 다시 들어올 수 있어요.`)) hq.kick(b.dataset.id); return; }
       if (a === 'cnt') hq.setCount(T.teams.length + +b.dataset.d);
       if (a === 'format') hq.setSettings({ format: b.dataset.v });
+      if (a === 'solo') hq.setSettings({ solo: b.dataset.v === '1' });
       if (a === 'groups') hq.setSettings({ groups: +b.dataset.v });
       if (a === 'adv') hq.setSettings({ adv: +b.dataset.v });
       if (a === 'place') hq.setSettings({ place: b.dataset.v === '1' });
       if (a === 'ends') hq.setSettings({ ends: +b.dataset.v });
       if (a === 'timer') hq.setSettings({ timer: +b.dataset.v });
       if (a === 'build') {
-        const empty = T.teams.filter((_, i) => !Object.values(T.members).some(m => m.team === i)).length;
+        const empty = T.settings.solo ? 0 : T.teams.filter((_, i) => !Object.values(T.members).some(m => m.team === i)).length;
+        const cntAll = tourMatchCount(T.teams.length, T.settings);
+        if (cntAll > 100 && !confirm(`경기가 모두 ${cntAll}개예요. 시간이 아주 오래 걸릴 수 있어요. 그래도 만들까요?`)) return;
         if (empty && !confirm(`아직 친구가 없는 팀이 ${empty}개 있어요. 그래도 대진표를 만들까요?\n(친구가 없는 팀의 경기는 선생님이 승자를 정하면 돼요)`)) return;
         hq.build();
       }
