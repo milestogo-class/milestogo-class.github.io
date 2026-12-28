@@ -727,6 +727,13 @@ button.p-band:hover { transform: translateX(-8px); }
 .poster .tt-warn { background: #fff4e0; border-color: #e08a00; color: var(--ink); }
 .poster .solo-head { color: var(--ink); }
 
+/* ---- 쉬는 차례 안내 ---- */
+.rest-card { margin: 10px 0 6px; padding: 14px 16px; border-radius: 14px; background: rgba(255, 210, 0, .12); border: 2px solid var(--yel); }
+.rest-big { font-family: var(--title); font-size: 30px; line-height: 1.15; }
+.rest-card p { margin: 6px 0 10px; font-size: 16px; line-height: 1.5; }
+.poster .rest-card { background: var(--pyel); border: 3px solid var(--ink); border-radius: 0; color: var(--ink); }
+.poster .rest-card p b { color: var(--ink); text-decoration: underline; }
+
 </style>
 <!-- 연결 도구(PeerJS). 한 곳이 막히면 다른 주소에서 불러온다 -->
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js" onerror="document.write('<script src=&quot;https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js&quot;><\/script>')"></script>
@@ -3771,7 +3778,14 @@ button.p-band:hover { transform: translateX(-8px); }
           const out = s.format !== 'league' && !myNow && !myNext && T.phase !== 'done' && !all.some(m => mine(m) && m.status === 'wait');
           const last = all.filter(m => mine(m) && m.status === 'done' && m.score).pop();
           const lastTxt = last ? `<p class="tt-last">지난 경기: <b>${esc(this.tname(last.a))}</b> <span class="big">${last.score[0]} : ${last.score[1]}</span> <b>${esc(this.tname(last.b))}</b> → ${last.draw ? '<span class="w">비겼어요</span>' : last.winner === myT ? '<span class="w">이겼어요! </span>' : '<span class="l">아쉽게 졌어요</span>'}</p>` : '';
-          top = `<div class="tt-title">${modeTag}${fmt[1]}</div>${lastTxt}<p class="tt-sub">${myT < 0 && solo ? '대진표를 만든 뒤에 들어와서 이번 대회는 구경만 할 수 있어요. 진행 중인 경기를 <b>보러 갈</b> 수 있어요.' : myT < 0 ? '아직 팀이 없어요. 아래에서 <b>우리 팀</b>을 골라 주세요. (구경만 하려면 진행 중인 경기를 <b>보러 갈</b> 수 있어요)'
+          // 쉬는 차례(짝이 없거나 상대가 아직 경기 중)인 친구에게: 튕긴 게 아니라는 것을 크게 알려 준다
+          const playing = all.filter(m => m.status === 'playing' && m.room);
+          const byeNow = all.some(m => mine(m) && m.status === 'bye') && !all.some(m => mine(m) && m.status === 'done');
+          const resting = myT >= 0 && !myNow && !out && T.phase === 'running' && playing.length > 0;
+          const restCard = resting ? `<div class="rest-card"><div class="rest-big">${byeNow ? '부전승! 한 번 쉬고 올라가요' : '지금은 쉬는 차례예요'}</div>
+            <p><b>튕긴 게 아니에요.</b> ${byeNow ? '짝이 없어서 경기 없이 다음으로 올라갔어요.' : myNext ? `다음 상대는 <b>${esc(this.tname(myNext.a === myT ? myNext.b : myNext.a))}</b>예요. 그 친구 경기가 끝나면 시작해요.` : '다른 경기가 끝나면 내 경기가 정해져요.'} 내 차례가 되면 <b>저절로</b> 경기 화면으로 가요.</p>
+            <button class="pill blue tc-btn" data-act="watch" data-m="${playing[0].id}">기다리는 동안 다른 경기 구경하기 ▶︎</button></div>` : '';
+          top = `<div class="tt-title">${modeTag}${fmt[1]}</div>${lastTxt}${restCard}<p class="tt-sub">${myT < 0 && solo ? '대진표를 만든 뒤에 들어와서 이번 대회는 구경만 할 수 있어요. 진행 중인 경기를 <b>보러 갈</b> 수 있어요.' : myT < 0 ? '아직 팀이 없어요. 아래에서 <b>우리 팀</b>을 골라 주세요. (구경만 하려면 진행 중인 경기를 <b>보러 갈</b> 수 있어요)'
             : myNow ? `<b>${esc(T.teams[myT].name)}</b> 경기가 진행 중이에요!`.replace('</b> 경기', solo ? '</b>의 경기' : '</b> 경기')
             : myNext ? `다음은 <b>${esc(T.teams[myT].name)}</b> 대 <b>${esc(this.tname(myNext.a === myT ? myNext.b : myNext.a))}</b>! 선생님이 시작하면 저절로 경기 화면으로 가요.`
             : out ? `<b>${esc(T.teams[myT].name)}</b>는 여기까지! 다른 경기를 응원하거나 보러 가요.` : `<b>${esc(T.teams[myT].name)}</b>의 다음 경기를 기다리고 있어요.`}</p>
