@@ -728,6 +728,14 @@ button.p-band:hover { transform: translateX(-8px); }
 .poster .solo-head { color: var(--ink); }
 
 /* ---- 쉬는 차례 안내 ---- */
+.my-rank { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 10px 0 6px; padding: 10px 16px; border-radius: 14px; background: rgba(34, 87, 199, .28); border: 2px solid #7fb0ff; }
+.my-rank .mr-head { font-weight: 800; font-size: 16px; color: #cfe3ff; }
+.my-rank .mr-main { font-family: var(--title); font-size: 26px; color: #fff; }
+.my-rank .mr-main b { font-weight: 400; font-size: 40px; color: var(--yel); margin-left: 6px; }
+.my-rank .mr-sub { font-size: 14px; color: #cfe3ff; }
+.poster .my-rank { background: var(--blue, #2257C7); border: 3px solid var(--ink); border-radius: 0; box-shadow: 6px 6px 0 var(--ink); }
+.poster .my-rank .mr-head, .poster .my-rank .mr-sub { color: #fff; }
+.poster .my-rank .mr-main b { color: var(--pyel, #FFD200); }
 .rest-card { margin: 10px 0 6px; padding: 14px 16px; border-radius: 14px; background: rgba(255, 210, 0, .12); border: 2px solid var(--yel); }
 .rest-big { font-family: var(--title); font-size: 30px; line-height: 1.15; }
 .rest-card p { margin: 6px 0 10px; font-size: 16px; line-height: 1.5; }
@@ -3062,6 +3070,59 @@ button.p-band:hover { transform: translateX(-8px); }
   const mkTeams = n => [...Array(n).keys()].map(i => ({ name: `${i + 1}모둠` }));
   const GROUP_NAMES = ['A조', 'B조', 'C조', 'D조', 'E조', 'F조', 'G조', 'H조'];
   const unit = s => s && s.solo ? '명' : '팀';
+  // 리그전 한 조의 순위표: 승점(이김 3 · 비김 1) → 맞대결 → 득실차 → 득점
+  function leagueRows(T, g) {
+    const rows = T.groups[g].map(t => ({ t, w: 0, d: 0, l: 0, pf: 0, pa: 0, gp: 0 }));
+    const row = t => rows.find(r => r.t === t), lm = T.matches.filter(m => m.league && m.g === g && m.status === 'done');
+    for (const m of lm) {
+      const A = row(m.a), B = row(m.b); if (!A || !B) continue;
+      A.gp++; B.gp++;
+      if (m.draw) { A.d++; B.d++; } else { row(m.winner).w++; row(m.loser).l++; }
+      if (m.score) { A.pf += m.score[0]; A.pa += m.score[1]; B.pf += m.score[1]; B.pa += m.score[0]; }
+    }
+    const h2h = (a, b) => { const m = lm.find(x => (x.a === a.t && x.b === b.t) || (x.a === b.t && x.b === a.t)); return m && !m.draw ? (m.winner === a.t ? -1 : 1) : 0; };
+    const pts = r => r.w * 3 + r.d;
+    return rows.sort((a, b) => pts(b) - pts(a) || h2h(a, b) || (b.pf - b.pa) - (a.pf - a.pa) || b.pf - a.pf || a.t - b.t);
+  }
+  // 모든 팀(친구)의 순위. 대회 방식이 무엇이든 여기서 한 번에 계산한다 (본부·학생 화면이 같은 식을 쓴다)
+  //  rank[팀] = 순위, tie[팀] = 공동 순위, live[팀] = 아직 바뀔 수 있음(1: 리그 전체, 2: 조 안 순위), range[팀] = [가장 좋은, 가장 나쁜]
+  function tourRanks(T) {
+    if (!T || T.phase === 'setup' || !T.matches || !T.matches.length) return null;
+    const s = T.settings, N = T.teams.length, rank = {}, live = {}, range = {}, grp = {}, hint = {};
+    const ok = t => typeof t === 'number' && t >= 0, done = m => m.status === 'done';
+    const put = (t, r) => { if (ok(t) && rank[t] === undefined) rank[t] = r; };
+    const byId = id => T.matches.find(m => m.id === id);
+    if (T.ranking) T.ranking.forEach((t, i) => put(t, i + 1));
+    if (T.phase === 'done') put(T.champion, 1);
+    // 순위 결정전: 끝난 순위 경기는 바로 순위가 되고, 아직 하는 중이면 "몇 위부터 몇 위" 사이인지 안다
+    for (const m of T.matches) if (m.place && m.rank && done(m)) { put(m.winner, m.rank); put(m.loser, m.rank + 1); }
+    for (const [r, t] of T.soloRank || []) put(t, r);
+    const end = (m, k) => { let x = m, n = 0; while (x && !x.rank && n++ < 20) x = x[k] && byId(x[k].id); return x && x.rank ? x.rank + (k === 'lnext' ? 1 : 0) : 0; };
+    for (const m of T.matches) if (m.place && !['done', 'bye'].includes(m.status)) for (const t of [m.a, m.b]) if (ok(t) && rank[t] === undefined) { const b = end(m, 'next'), w = end(m, 'lnext'); if (b && w) range[t] = [b, Math.min(w, N)]; }
+    // 리그전
+    if (T.groups) {
+      const G = T.groups.length, tables = T.groups.map((_, g) => leagueRows(T, g)), lm = T.matches.filter(m => m.league), allDone = lm.every(done);
+      T.groups.forEach((ts, g) => ts.forEach(t => { grp[t] = g; }));
+      if (s.format === 'league') tables[0].forEach((r, i) => { if (allDone) put(r.t, i + 1); else if (r.gp) { rank[r.t] = i + 1; live[r.t] = 1; } });
+      else if (!T.koBuilt) tables.forEach(tb => tb.forEach((r, i) => { if (r.gp) { rank[r.t] = i + 1; live[r.t] = 2; } }));
+      else if (!s.place) tables.forEach(tb => tb.forEach((r, i) => { if (i >= s.adv) { put(r.t, G * s.adv + (i - s.adv) * G + 1); if (G > 1) hint[r.t] = 1; } }));   // 토너먼트에 못 올라간 팀: 조 순위대로
+    }
+    // 지면 떨어지는 대진표: 떨어진 라운드가 같으면 공동 순위
+    const where = {}; for (const sec of T.sections || []) if (sec.kind === 'bracket') sec.rounds.forEach((ids, r) => ids.forEach(id => { where[id] = [sec, r]; }));
+    const gf2 = byId('GF2'), gf2On = gf2 && !gf2.hidden;
+    for (const m of T.matches) {
+      if (m.place || m.league || !done(m) || m.lnext || !ok(m.loser) || (m.gf === 1 && gf2On)) continue;
+      if (m.gf) { put(m.loser, 2); continue; }
+      const w = where[m.id]; if (!w) continue;
+      const [sec, ri] = w, later = sec.rounds.slice(ri + 1).reduce((n, ids) => n + ids.length, 0);
+      put(m.loser, m.id[0] === 'L' ? 3 + later : sec.rounds[ri].length + 1);
+      if (sec.rounds[ri].filter(id => { const x = byId(id); return x && x.status !== 'bye'; }).length > 1) hint[m.loser] = 1;
+    }
+    const cnt = {}, tie = {};
+    for (const t in rank) if (!live[t]) cnt[rank[t]] = (cnt[rank[t]] || 0) + 1;
+    for (const t in rank) if (!live[t] && (cnt[rank[t]] > 1 || (T.phase !== 'done' && hint[t]))) tie[t] = true;
+    return { rank, tie, live, range, grp, n: N };
+  }
   // 시드 순서: 1번 시드와 꼴찌 시드가 만나도록 (빈 자리는 높은 시드가 부전승)
   function seedOrder(P) { let o = [1]; while (o.length < P) { const n = o.length * 2; o = o.flatMap(x => [x, n + 1 - x]); } return o; }
   const pow2 = n => { let P = 2; while (P < n) P *= 2; return P; };
@@ -3777,9 +3838,24 @@ button.p-band:hover { transform: translateX(-8px); }
         const mine = m => myT >= 0 && (m.a === myT || m.b === myT);
         const myNow = all.find(m => mine(m) && (m.status === 'playing' || m.status === 'opening'));
         const myNext = all.find(m => mine(m) && m.status === 'ready');
+        // 내 순위: 방식이 무엇이든 지금 알 수 있는 만큼 크게 보여 준다
+        const RK = tourRanks(T) || { rank: {}, tie: {}, live: {}, range: {}, grp: {} }, NT = T.teams.length, U = unit(s);
+        const rkOrder = T.phase === 'done' ? Object.keys(RK.rank).map(Number).sort((a, b) => RK.rank[a] - RK.rank[b] || a - b) : [];
+        const rankCard = (head, main, sub) => `<div class="my-rank"><span class="mr-head">${head}</span><span class="mr-main">${main}</span>${sub ? `<span class="mr-sub">${sub}</span>` : ''}</div>`;
+        const myRank = () => {
+          if (myT < 0) return '';
+          const r = RK.rank[myT], who = solo ? '내 순위' : '우리 팀 순위';
+          if (r !== undefined) {
+            if (RK.live[myT] === 2) return rankCard('지금 ' + who, `${GROUP_NAMES[RK.grp[myT]]} ${T.groups[RK.grp[myT]].length}${U} 중 <b>${r}위</b>`, '경기가 끝날 때마다 바뀌어요');
+            if (RK.live[myT]) return rankCard('지금 ' + who, `${NT}${U} 중 <b>${r}위</b>`, '경기가 끝날 때마다 바뀌어요');
+            return rankCard(T.phase === 'done' ? '최종 ' + who : who + '가 정해졌어요', `${NT}${U} 중 <b>${RK.tie[myT] ? '공동 ' : ''}${r}위</b>`, '');
+          }
+          if (RK.range[myT]) return rankCard('지금 ' + who, `<b>${RK.range[myT][0]}~${RK.range[myT][1]}위</b> 중 하나`, '남은 경기로 정해져요');
+          return '';
+        };
         const nPlay = all.filter(m => m.status === 'playing').length, nLeft = all.filter(m => !m.hidden && ['ready', 'wait', 'opening', 'playing'].includes(m.status)).length;
         if (T.phase === 'done') top = `<div class="champ">우승 <b>${esc(this.tname(T.champion))}</b>! ${solo ? '' : `<span>${members(T.champion).map(([, m]) => esc(m.name)).join(' · ')}</span>`}</div>`
-          + (T.ranking && T.ranking.length > 1 ? `<div class="rank-list"><b>최종 순위</b>${T.ranking.map((t, i) => `<span class="rk ${t === myT ? 'mine' : ''}"><i>${i + 1}위</i>${esc(this.tname(t))}</span>`).join('')}</div>` : '');
+          + (teacher ? '' : myRank()) + (rkOrder.length > 1 ? `<div class="rank-list"><b>최종 순위</b>${rkOrder.map(t => `<span class="rk ${t === myT ? 'mine' : ''}"><i>${RK.tie[t] ? '공동 ' : ''}${RK.rank[t]}위</i>${esc(this.tname(t))}</span>`).join('')}</div>` : '');
         else if (teacher) top = `<div class="tt-title">${modeTag}${fmt[1]} <span class="tt-live">${nPlay}경기 진행 중 · 남은 경기 ${nLeft}</span></div>
             <div class="tt-row"><button class="pill green tc-btn" data-act="startAll" ${all.some(m => m.status === 'ready') ? '' : 'disabled'}>▶ 시작할 수 있는 경기 모두 시작</button>
             <button class="pill ${s.auto ? 'blue' : 'ghost-pill'} tc-btn" data-act="auto" title="두 팀이 모두 쉬고 있는 경기는 저절로 시작해요">되는 경기 바로 시작: ${s.auto ? '켜짐' : '꺼짐'}</button>
@@ -3801,7 +3877,7 @@ button.p-band:hover { transform: translateX(-8px); }
           const restCard = resting ? `<div class="rest-card"><div class="rest-big">${byeNow ? '부전승! 한 번 쉬고 올라가요' : '지금은 쉬는 차례예요'}</div>
             <p><b>튕긴 게 아니에요.</b> ${byeNow ? '짝이 없어서 경기 없이 다음으로 올라갔어요.' : myNext ? `다음 상대는 <b>${esc(this.tname(myNext.a === myT ? myNext.b : myNext.a))}</b>예요. 그 친구 경기가 끝나면 시작해요.` : '다른 경기가 끝나면 내 경기가 정해져요.'} 내 차례가 되면 <b>저절로</b> 경기 화면으로 가요.</p>
             <button class="pill blue tc-btn" data-act="watch" data-m="${playing[0].id}">기다리는 동안 다른 경기 구경하기 ▶︎</button></div>` : '';
-          top = `<div class="tt-title">${modeTag}${fmt[1]}</div>${lastTxt}${restCard}<p class="tt-sub">${myT < 0 && solo ? '대진표를 만든 뒤에 들어와서 이번 대회는 구경만 할 수 있어요. 진행 중인 경기를 <b>보러 갈</b> 수 있어요.' : myT < 0 ? '아직 팀이 없어요. 아래에서 <b>우리 팀</b>을 골라 주세요. (구경만 하려면 진행 중인 경기를 <b>보러 갈</b> 수 있어요)'
+          top = `<div class="tt-title">${modeTag}${fmt[1]}</div>${myRank()}${lastTxt}${restCard}<p class="tt-sub">${myT < 0 && solo ? '대진표를 만든 뒤에 들어와서 이번 대회는 구경만 할 수 있어요. 진행 중인 경기를 <b>보러 갈</b> 수 있어요.' : myT < 0 ? '아직 팀이 없어요. 아래에서 <b>우리 팀</b>을 골라 주세요. (구경만 하려면 진행 중인 경기를 <b>보러 갈</b> 수 있어요)'
             : myNow ? `<b>${esc(T.teams[myT].name)}</b> 경기가 진행 중이에요!`.replace('</b> 경기', solo ? '</b>의 경기' : '</b> 경기')
             : myNext ? `다음은 <b>${esc(T.teams[myT].name)}</b> 대 <b>${esc(this.tname(myNext.a === myT ? myNext.b : myNext.a))}</b>! 선생님이 시작하면 저절로 경기 화면으로 가요.`
             : out ? `<b>${esc(T.teams[myT].name)}</b>는 여기까지! 다른 경기를 응원하거나 보러 가요.` : `<b>${esc(T.teams[myT].name)}</b>의 다음 경기를 기다리고 있어요.`}</p>
@@ -3982,7 +4058,7 @@ button.p-band:hover { transform: translateX(-8px); }
   })();
 
   // 시험·검수용
-  window.__curl = { tourMatchCount,
+  window.__curl = { tourMatchCount, tourRanks,
     me, UI, Tour, get host() { return host; }, P, TUTOR,
     geom() {   // 검수용: 던지는 곳 돌의 화면 위치
       const r = cv.getBoundingClientRect(), L = launcher(r.width, r.height, view.scale), a = UI.localAim || UI.V.aim;
